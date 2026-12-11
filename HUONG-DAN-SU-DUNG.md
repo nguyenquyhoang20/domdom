@@ -103,7 +103,24 @@ Icon và ảnh bìa cho trang CH Play nằm trong `D:\game\design\icon\`: `play-
    - **Store listing:** icon 512×512, ảnh bìa 1024×500, ít nhất 2 ảnh chụp màn hình điện thoại, mô tả ngắn và mô tả đầy đủ.
 4. **Tài khoản cá nhân mới:** Google yêu cầu *Closed testing* với ít nhất 12 người thử trong 14 ngày liên tục rồi mới cho lên *Production*. Kiểm tra lại yêu cầu hiện hành trong Play Console.
 
-## 7. Các file quan trọng
+## 7. Lưu code lên GitHub
+
+Code nằm ở **https://github.com/nguyenquyhoang20/domdom** (repo công khai: ai cũng xem được). Mỗi lần sửa xong một phần, mở PowerShell rồi chạy:
+
+```powershell
+cd D:\game
+git add -A
+git commit -m "Mô tả ngắn điều bạn vừa sửa"
+git push
+```
+
+- `git status` cho biết file nào đã đổi. `git log --oneline` liệt kê các lần lưu trước.
+- File build, thư viện tạm của Cocos, thư mục `downloads`, `backups`, công cụ cài trên máy và file khoá ký app (`*.keystore`) **không** được đưa lên. Danh sách nằm trong `.gitignore`.
+- Commit dùng email ẩn của GitHub, nên Gmail của bạn không hiện trong lịch sử code.
+- Máy này đã đăng nhập GitHub qua GitHub CLI (`tools\gh\bin\gh.exe`). Nếu `git push` báo lỗi đăng nhập, chạy `tools\gh\bin\gh.exe auth login --web` rồi làm theo hướng dẫn.
+- Đưa code lên GitHub **không** cập nhật game trên server. Muốn người chơi có bản mới thì vẫn bấm đúp `DUA-GAME-LEN-SERVER.cmd`.
+
+## 8. Các file quan trọng
 
 | File / thư mục | Dùng để |
 |---|---|
