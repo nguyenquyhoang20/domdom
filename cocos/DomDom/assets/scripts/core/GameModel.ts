@@ -1,0 +1,391 @@
+import { LEVELS, LevelDef, TUTORIAL } from '../data/Levels';
+import { Difficulty, difficultyFor, tutorialDifficulty } from '../data/Difficulty';
+import { KING_SIZE, MAX_PADS, STUCK_TIME, TICK, WINDOW_ROWS } from '../config/GameConfig';
+import { GameState, Jar, PadJar, Px } from './Types';
+
+// The rules of "Đom Đóm", with no graphics (no 'cc' import).
+//
+// Tap a reachable jar in the cabinet: it moves to a free release pad. Every tick, each jar on a pad sends one
+// firefly to the next dot of its colour in the 2 "awake" rows of the picture (bottom rows first).
+// King firefly (Đom Đóm Chúa): once the King meter is charged (by dots lit with normal fireflies), 3 jars of
+// one colour fuse into a King that lights all their dots at once, anywhere in the picture, and frees their pads.
+// The level is lost when the pads are full, none of them can light anything and no King can be summoned.
+//
+// FireflyGame listens to the model (GameListener) to draw. Balance bots (tools/balance-bot.js) drive a
+// second, silent instance thousands of times.
+
+/** A King firefly was summoned: which jars fused, and the dots it lights. */
+export interface KingSummon {
+    color: string;
+    /** Jars taken from the pads. */
+    pads: Array<{ pad: number; n: number }>;
+    /** Board cell of the tapped jar that completed the trio, or -1 when the King came from the pads alone. */
+    cell: number;
+    cellN: number;
+    /** Dots it lights (already marked as filled). */
+    targets: Px[];
+    /** Fireflies in the fused jars. */
+    total: number;
+}
+
+/** What the model reports to the view. */
+export interface GameListener {
+    /** Pads changed. popIdx = pad that just received a jar (-1 = none); board = the cabinet changed too. */
+    padsChanged(popIdx: number, board: boolean): void;
+    /** Only the firefly counts of jars on the pads changed. */
+    padCountsChanged(): void;
+    /** Dots filled or King charge changed. */
+    progressChanged(): void;
+    /** A firefly left pad `pad` for dot p. */
+    fireflyLaunched(pad: number, p: Px): void;
+    /** The King meter just became full. */
+    kingCharged(): void;
+    kingSummoned(e: KingSummon): void;
+    /** A jar was tapped but there is no free pad for it. */
+    padsFull(): void;
+    /** Every dot has a firefly: the level is won once they land. */
+    levelDone(): void;
+    levelLost(): void;
+}
+
+const SILENT: GameListener = {
+    padsChanged() { /* nothing */ },
+    padCountsChanged() { /* nothing */ },
+    progressChanged() { /* nothing */ },
+    fireflyLaunched() { /* nothing */ },
+    kingCharged() { /* nothing */ },
+    kingSummoned() { /* nothing */ },
+    padsFull() { /* nothing */ },
+    levelDone() { /* nothing */ },
+    levelLost() { /* nothing */ },
+};
+
+export class GameModel {
+    static readonly TICK = TICK;
+
+    /** Level i (levels repeat once the pictures run out); a negative index is the tutorial. */
+    static level(i: number): LevelDef { return i < 0 ? TUTORIAL : LEVELS[i % LEVELS.length]; }
+    /** Default difficulty of level i. */
+    static difficulty(i: number): Difficulty {
+        const jars = GameModel.level(i).jars;
+        return i < 0 ? tutorialDifficulty(jars) : difficultyFor(i, jars);
+    }
+
+    listener: GameListener = SILENT;
+    /** Jars that fuse into a King. Balance tests set a huge value to switch the King off. */
+    kingSize = KING_SIZE;
+
+    // level
+    levelIdx = 0;
+    name = '';
+    hard = false;
+    pal: { [ch: string]: string } = {};
+    W = 0;
+    H = 0;
+    /** One entry per dot, row by row: px[y * W + x]. */
+    px: Px[] = [];
+    /** Dots without a firefly yet, per row. */
+    rowLeft: number[] = [];
+    total = 0;
+    filled = 0;
+
+    // cabinet and pads
+    board: Array<Jar | null> = [];
+    cols = 6;
+    rows = 1;
+    pads: Array<PadJar | null> = [];
+    /** Usable pads right now. */
+    padCount = MAX_PADS - 1;
+    /** Pads shown: the free ones plus one to buy. */
+    maxPads = MAX_PADS;
+
+    state: GameState = 'play';
+    /** King meter: dots lit by normal fireflies since the last King. */
+    charge = 0;
+    chargeNeed = 50;
+    /** Hints and bought pads used this level (fewer = more stars). */
+    usedBoost = 0;
+
+    private acc = 0;
+    private stuckT = 0;
+
+    // ---------------------------------------------------------------- level setup
+    /** Builds level i: the picture, the jars (shuffled by the difficulty's noise), the pads and the King meter. */
+    start(i: number, d: Difficulty = GameModel.difficulty(i)) {
+        const lv = GameModel.level(i);
+        this.levelIdx = i;
+        this.name = lv.name;
+        this.hard = d.hard;
+        this.usedBoost = 0;
+
+        this.H = lv.art.length;
+        this.W = Math.max(...lv.art.map(r => r.length));
+        this.pal = lv.pal;
+        this.px = [];
+        this.rowLeft = new Array(this.H).fill(0);
+        for (let y = 0; y < this.H; y++) {
+            const row = lv.art[y];
+            for (let x = 0; x < this.W; x++) {
+                const c = row[x] || row[row.length - 1];
+                this.px.push({ x, y, c, f: false, o: 0 });
+                this.rowLeft[y]++;
+            }
+        }
+        // the picture lights up from the bottom row upwards, left to right
+        const order = this.px.slice().sort((a, b) => b.y - a.y || a.x - b.x);
+        order.forEach((p, k) => p.o = k);
+        this.total = this.px.length;
+        this.filled = 0;
+
+        // split each colour into jars; jars needed early are placed near the top of the board,
+        // shuffled by up to `noise` picture rows
+        const cap = Math.max(2, Math.round(this.total / d.jars));
+        const byColor: { [c: string]: Px[] } = {};
+        order.forEach(p => (byColor[p.c] = byColor[p.c] || []).push(p));
+        const list: Array<{ c: string; n: number; key: number }> = [];
+        for (const c of Object.keys(byColor)) {
+            const arr = byColor[c];
+            const k = Math.max(1, Math.round(arr.length / cap));
+            const base = Math.floor(arr.length / k), extra = arr.length % k;
+            let idx = 0;
+            for (let j = 0; j < k; j++) {
+                const size = base + (j < extra ? 1 : 0);
+                list.push({ c, n: size, key: arr[idx].o + Math.random() * this.W * d.noise });
+                idx += size;
+            }
+        }
+        list.sort((a, b) => a.key - b.key);
+
+        this.cols = list.length <= 30 ? 6 : 8;
+        this.rows = Math.ceil(list.length / this.cols);
+        this.board = [];
+        for (let k = 0; k < this.rows * this.cols; k++) {
+            const s = list[k];
+            this.board.push(s ? { c: s.c, n: s.n, hidden: false, lock: 0 } : null);
+        }
+        // special jars: covered "?" jars and vine-wrapped jars
+        this.board.forEach((t, k) => { if (t && k >= this.cols && Math.random() < d.hidden) t.hidden = true; });
+        const cand: number[] = [];
+        this.board.forEach((t, k) => { if (t && k >= this.cols * 2) cand.push(k); });
+        for (let j = 0; j < d.vines && cand.length; j++) {
+            const k = cand.splice(Math.floor(Math.random() * cand.length), 1)[0];
+            this.board[k]!.lock = 3 + Math.floor(Math.random() * 4);
+        }
+
+        this.pads = new Array(MAX_PADS).fill(null);
+        this.maxPads = Math.min(MAX_PADS, d.pads + 1);
+        this.padCount = this.maxPads - 1;
+        this.state = 'play';
+        this.stuckT = 0;
+        this.acc = 0;
+        this.chargeNeed = Math.max(1, d.kingCharge);
+        this.charge = Math.round(this.chargeNeed * d.kingStart);
+    }
+
+    // ---------------------------------------------------------------- queries
+    /** The jar in cell k touches an empty cell or the open top row. */
+    isReach(k: number): boolean {
+        if (!this.board[k]) return false;
+        const r = Math.floor(k / this.cols), c = k % this.cols;
+        if (r === 0) return true;
+        return !this.board[k - this.cols]
+            || (c > 0 && !this.board[k - 1])
+            || (c < this.cols - 1 && !this.board[k + 1])
+            || (r < this.rows - 1 && !this.board[k + this.cols]);
+    }
+
+    pickable(k: number): boolean {
+        const t = this.board[k];
+        return !!t && t.lock === 0 && this.isReach(k);
+    }
+
+    /** The "awake" picture rows: the lowest rows that still have dots without a firefly. */
+    windowRows(): number[] {
+        const out: number[] = [];
+        for (let y = this.H - 1; y >= 0 && out.length < WINDOW_ROWS; y--) if (this.rowLeft[y] > 0) out.push(y);
+        return out;
+    }
+
+    /** Next dot of colour c a normal firefly may light, or null. */
+    nextPixel(c: string): Px | null {
+        for (const y of this.windowRows()) {
+            for (let x = 0; x < this.W; x++) {
+                const p = this.px[y * this.W + x];
+                if (!p.f && p.c === c) return p;
+            }
+        }
+        return null;
+    }
+
+    /** Pads (among the usable ones) holding a jar of colour c. */
+    padsOf(c: string): number[] {
+        const out: number[] = [];
+        for (let i = 0; i < this.padCount; i++) { const s = this.pads[i]; if (s && s.c === c) out.push(i); }
+        return out;
+    }
+
+    kingReady(): boolean { return this.charge >= this.chargeNeed; }
+
+    /** Colours that are one jar short of summoning a King (none while the King meter is charging). */
+    pairColors(): Set<string> {
+        if (!this.kingReady()) return new Set<string>();
+        const cnt: { [c: string]: number } = {};
+        for (let i = 0; i < this.padCount; i++) { const s = this.pads[i]; if (s) cnt[s.c] = (cnt[s.c] || 0) + 1; }
+        const out = new Set<string>();
+        for (const c in cnt) if (cnt[c] >= this.kingSize - 1) out.add(c);
+        return out;
+    }
+
+    /** Can the player summon a King right now by tapping some jar on the board? */
+    canKing(): boolean {
+        const pairs = this.pairColors();
+        return pairs.size > 0 && this.board.some((b, j) => !!b && pairs.has(b.c) && this.pickable(j));
+    }
+
+    canAddPad(): boolean {
+        return this.padCount < this.maxPads && this.state !== 'win' && this.state !== 'done';
+    }
+
+    /** The best jar to tap now: one that summons a King, else one whose colour the awake rows need, else any. -1 if none. */
+    hintTarget(): number {
+        const need = new Set<string>();
+        for (const y of this.windowRows()) {
+            for (let x = 0; x < this.W; x++) { const p = this.px[y * this.W + x]; if (!p.f) need.add(p.c); }
+        }
+        this.pads.forEach(s => { if (s) need.delete(s.c); });
+        let best = -1;
+        const pairs = this.pairColors();
+        this.board.forEach((t, k) => { if (best < 0 && t && this.pickable(k) && pairs.has(t.c)) best = k; });
+        this.board.forEach((t, k) => { if (best < 0 && t && this.pickable(k) && need.has(t.c)) best = k; });
+        if (best < 0) this.board.forEach((_, k) => { if (best < 0 && this.pickable(k)) best = k; });
+        return best;
+    }
+
+    /** 3 stars without help, 2 with one hint or bought pad, 1 otherwise. */
+    stars(): number {
+        return this.usedBoost === 0 ? 3 : this.usedBoost === 1 ? 2 : 1;
+    }
+
+    // ---------------------------------------------------------------- moves
+    /** Tap on the jar in cell k. Returns what happened. */
+    pick(k: number): 'ignored' | 'full' | 'pad' | 'king' {
+        if (this.state !== 'play' || !this.pickable(k)) return 'ignored';
+        const t = this.board[k]!;
+        const mates = this.padsOf(t.c);
+        const king = this.kingReady() && mates.length >= this.kingSize - 1;   // completes a trio: works even when pads are full
+        const si = this.pads.findIndex((s, i) => i < this.padCount && !s);
+        if (si < 0 && !king) { this.listener.padsFull(); return 'full'; }
+        this.board[k] = null;
+        this.board.forEach(b => { if (b && b.lock > 0) b.lock--; });
+        // never leave the player stuck behind vines
+        if (!this.board.some((_, j) => this.pickable(j)) && this.board.some(b => !!b && b.lock > 0)) {
+            this.board.forEach(b => { if (b) b.lock = 0; });
+        }
+        if (king) {
+            const use = mates.slice(0, this.kingSize - 1);
+            const pads = use.map(i => ({ pad: i, n: this.pads[i]!.n }));
+            use.forEach(i => this.pads[i] = null);
+            this.summonKing(t.c, pads, k, t.n);
+            this.listener.padsChanged(-1, true);
+            return 'king';
+        }
+        this.pads[si] = { c: t.c, n: t.n };
+        this.listener.padsChanged(si, true);
+        return 'pad';
+    }
+
+    /** Opens the extra pad (the caller has already taken the coins). */
+    addPad(): boolean {
+        if (!this.canAddPad()) return false;
+        this.usedBoost++;
+        this.padCount = this.maxPads;
+        if (this.state === 'lose') { this.state = 'play'; this.stuckT = 0; }
+        this.listener.padsChanged(-1, false);
+        return true;
+    }
+
+    /** Counts a hint (the caller has already taken the coins). */
+    useHint() { this.usedBoost++; }
+
+    /** The win screen is shown. */
+    finish() { if (this.state === 'done') this.state = 'win'; }
+
+    // ---------------------------------------------------------------- time
+    /** Advances the game by dt seconds: fireflies leave their jars, the King charges, stuck pads lose the level. */
+    step(dt: number) {
+        if (this.state !== 'play') return;
+        this.acc += dt;
+        let changed = false, emptied = false;
+        const wasReady = this.kingReady();
+        while (this.acc >= TICK) {
+            this.acc -= TICK;
+            for (let k = 0; k < this.padCount; k++) {
+                const s = this.pads[k];
+                if (!s) continue;
+                const p = this.nextPixel(s.c);
+                if (!p) continue;
+                p.f = true;
+                this.rowLeft[p.y]--;
+                this.filled++;
+                if (this.charge < this.chargeNeed) this.charge++;
+                s.n--;
+                changed = true;
+                this.listener.fireflyLaunched(k, p);
+                if (s.n <= 0) { this.pads[k] = null; emptied = true; }
+            }
+        }
+        if (changed) {
+            this.listener.progressChanged();
+            this.checkDone();
+        }
+        if (!wasReady && this.kingReady() && this.state === 'play') this.onKingCharged();
+        else if (emptied) this.listener.padsChanged(-1, false);
+        else if (changed) this.listener.padCountsChanged();
+        if (this.state === 'play') {
+            const full = this.pads.slice(0, this.padCount).every(s => !!s);
+            const canLight = this.pads.some(s => !!s && !!this.nextPixel(s.c));
+            if (full && !canLight && !this.canKing()) {
+                this.stuckT += dt;
+                if (this.stuckT > STUCK_TIME) { this.state = 'lose'; this.listener.levelLost(); }
+            } else this.stuckT = 0;
+        }
+    }
+
+    // ---------------------------------------------------------------- internals
+    /** The King meter just filled: if 3 jars of a colour are already waiting on the pads, fuse them now. */
+    private onKingCharged() {
+        this.listener.kingCharged();
+        const cnt: { [c: string]: number[] } = {};
+        for (let i = 0; i < this.padCount; i++) { const s = this.pads[i]; if (s) (cnt[s.c] = cnt[s.c] || []).push(i); }
+        const c = Object.keys(cnt).find(col => cnt[col].length >= this.kingSize);
+        if (c) {
+            const use = cnt[c].slice(0, this.kingSize);
+            const pads = use.map(i => ({ pad: i, n: this.pads[i]!.n }));
+            use.forEach(i => this.pads[i] = null);
+            this.summonKing(c, pads, -1, 0);
+        }
+        this.listener.padsChanged(-1, true);
+    }
+
+    /**
+     * Fuses jars into a King: every firefly they held lights a dot of colour c straight away, anywhere in the
+     * picture (lowest rows first), ignoring the 2-row window. Empties the King meter.
+     */
+    private summonKing(c: string, pads: Array<{ pad: number; n: number }>, cell: number, cellN: number) {
+        const total = pads.reduce((a, s) => a + s.n, 0) + cellN;
+        this.charge = 0;
+        const targets = this.px.filter(p => !p.f && p.c === c).sort((a, b) => a.o - b.o).slice(0, total);
+        for (const p of targets) { p.f = true; this.rowLeft[p.y]--; }
+        this.filled += targets.length;
+        this.listener.kingSummoned({ color: c, pads, cell, cellN, targets, total });
+        this.listener.progressChanged();
+        this.checkDone();
+    }
+
+    private checkDone() {
+        if (this.state === 'play' && this.filled >= this.total) {
+            this.state = 'done';
+            this.listener.levelDone();
+        }
+    }
+}

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Thêu Len</title>
+<meta name="theme-color" content="#d9d4f5">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<style>
+  :root {
+    --bg: #d9d4f5; --tile: #f7f6fd; --tile-edge: #c9c6e6; --ink: #3b3557;
+    --board: #5a4fa8; --accent: #ff8a3d; --wood-d: #9c6634;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink); display: flex; justify-content: center;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none;
+  }
+  #app { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pill { background: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 14px;
+          box-shadow: 0 2px 0 rgba(0,0,0,.12); white-space: nowrap; }
+  #lvl { overflow: hidden; text-overflow: ellipsis; }
+  button.pill { border: none; font-family: inherit; color: inherit; cursor: pointer; }
+  header .pill { padding: 6px 10px; }
+  .btn { border: none; border-radius: 12px; padding: 8px 14px; font-weight: 700; font-size: 14px; background: #fff;
+         color: var(--ink); box-shadow: 0 3px 0 rgba(0,0,0,.15); cursor: pointer; font-family: inherit; }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.15); }
+  .btn.primary { background: var(--accent); color: #fff; }
+  #frame { width: min(100%, 42vh); margin: 0 auto; background: linear-gradient(#d89a5e, #b8763e);
+           padding: 7px; border-radius: 10px; box-shadow: 0 4px 0 var(--wood-d); }
+  #pic { display: block; width: 100%; aspect-ratio: 1; border-radius: 4px; }
+  #slots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+  .slot { aspect-ratio: 1; background: var(--tile); border-radius: 10px; box-shadow: inset 0 -3px 0 var(--tile-edge);
+          display: flex; align-items: center; justify-content: center; position: relative; }
+  .slot.extra { background: transparent; border: 2px dashed #9d96cf; box-shadow: none; color: #6d64b0;
+                font-weight: 800; font-size: 13px; cursor: pointer; }
+  .slot.extra.used { display: flex; }
+  #slots.shake { animation: shake .35s; }
+  @keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+  #tools { display: flex; gap: 8px; justify-content: center; }
+  #board { background: var(--board); padding: 6px; border-radius: 14px; display: grid; gap: 5px; }
+  .cell { aspect-ratio: 1; border-radius: 9px; background: var(--tile); box-shadow: inset 0 -3px 0 var(--tile-edge);
+          display: flex; align-items: center; justify-content: center; position: relative; border: none; padding: 0;
+          cursor: pointer; transition: filter .2s; }
+  .cell.empty { background: rgba(255,255,255,.08); box-shadow: none; cursor: default; }
+  .cell.far { filter: brightness(.7) saturate(.75); cursor: default; }
+  .cell.hint { animation: hint .45s 4 alternate; z-index: 1; }
+  @keyframes hint { to { transform: scale(1.13); box-shadow: 0 0 0 3px #ffd34d; } }
+  .ball { width: 74%; height: 74%; border-radius: 50%; position: relative;
+          background:
+            radial-gradient(circle at 34% 28%, rgba(255,255,255,.6), transparent 38%),
+            repeating-linear-gradient(35deg, transparent 0 3px, rgba(0,0,0,.13) 3px 4.5px),
+            var(--c);
+          box-shadow: inset -3px -4px 0 rgba(0,0,0,.18), 0 2px 2px rgba(0,0,0,.25); }
+  .ball.q { --c: #cfcde0; display: flex; align-items: center; justify-content: center;
+            font-weight: 900; color: #7d78a3; font-size: 18px; background: radial-gradient(circle at 34% 28%, #fff, #cfcde0 60%); }
+  .ball.pop { animation: pop .25s ease-out; }
+  .ball.reveal { animation: reveal .3s ease-out; }
+  @keyframes pop { from { transform: scale(.3); } 70% { transform: scale(1.12); } }
+  @keyframes reveal { from { transform: rotateY(90deg); } }
+  .n { position: absolute; right: 1px; bottom: 1px; font-size: 11px; font-weight: 800; line-height: 1;
+       background: rgba(255,255,255,.9); border-radius: 6px; padding: 2px 4px; color: var(--ink); }
+  .lock { position: absolute; inset: 0; border-radius: 9px; background: rgba(70,60,130,.82); color: #fff;
+          display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; gap: 2px; }
+  #help { font-size: 13px; text-align: center; opacity: .8; margin: 0; line-height: 1.4; }
+  #ov { position: fixed; inset: 0; background: rgba(40,30,80,.5); display: flex; align-items: center;
+        justify-content: center; padding: 16px; z-index: 10; }
+  #ov.hidden { display: none; }
+  .card { background: #fff; border-radius: 18px; padding: 22px; text-align: center; width: min(100%, 320px);
+          box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: pop .3s ease-out; }
+  .card h2 { margin: 0 0 6px; }
+  .card p { margin: 0 0 16px; opacity: .8; }
+  .card .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a class="pill" href="../" style="text-decoration:none;color:inherit" aria-label="Về menu">⌂</a>
+    <button class="pill" id="lvl" style="flex:1;min-width:0">Màn 1</button>
+    <span class="pill" id="count">🧵 0/0</span>
+    <span class="pill" id="coins">💰 0</span>
+  </header>
+  <div id="frame"><canvas id="pic"></canvas></div>
+  <div id="slots"></div>
+  <div id="tools">
+    <button class="btn" id="hintBtn">💡 Gợi ý · 10💰</button>
+    <button class="btn" id="restartBtn">↻ Chơi lại</button>
+  </div>
+  <div id="board"></div>
+  <p id="help">Chạm cuộn len sáng (hàng trên cùng hoặc cạnh ô trống). Len tự thêu các mũi cùng màu ở <b>2 hàng đang sáng</b> phía dưới tranh. Đừng để đầy ô chờ!</p>
+</div>
+<div id="ov" class="hidden"><div class="card"><h2 id="ovT"></h2><p id="ovP"></p><div class="row" id="ovB"></div></div></div>
+
+<script src="../common.js"></script>
+<script>
+// ---------- Levels (original pixel art) ----------
+const LEVELS = [
+  { name: 'Nấm đỏ', spools: 24,
+    pal: { '.': '#9fd3ef', r: '#e5484d', w: '#fff6ea', c: '#efcd9c', g: '#62b64a' },
+    art: [
+      '............',
+      '....rrrr....',
+      '..rrwrrrrr..',
+      '.rrrrrrwwrr.',
+      '.rwwrrrrwwr.',
+      'rrwwrrrrrrrr',
+      'rrrrrrwwrrrr',
+      '....cccc....',
+      '....cccc....',
+      '...cccccc...',
+      'gggggggggggg',
+      'gggggggggggg',
+    ] },
+  { name: 'Mèo cam', spools: 40,
+    pal: { b: '#c4b2f0', o: '#f39a3d', k: '#3d3550', w: '#fffaf2', n: '#f07aa0' },
+    art: [
+      'bbbbbbbbbbbbbbbb',
+      'bbobbbbbbbbbbobb',
+      'bboobbbbbbbboobb',
+      'bbooobbbbbbooobb',
+      'bboooooooooooobb',
+      'bboooooooooooobb',
+      'bbookkooookkoobb',
+      'bbookkooookkoobb',
+      'bboooooooooooobb',
+      'bboowwwnnwwwoobb',
+      'bbowwwkwwkwwwobb',
+      'bbowwwwkkwwwwobb',
+      'bbboowwwwwwoobbb',
+      'bbbboooooooobbbb',
+      'bbbbbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbbbb',
+    ] },
+  { name: 'Nhà hoàng hôn', spools: 48,
+    pal: { s: '#f8b77a', y: '#ffe066', r: '#b5473a', w: '#f6e7c8', q: '#6fb3e0', d: '#7a4b2a', g: '#5fae55' },
+    art: [
+      'ssssssssssssyyss',
+      'sssssssssssyyyys',
+      'sssssssssssyyyys',
+      'ssssssrrssssyyss',
+      'sssssrrrrsssssss',
+      'ssssrrrrrrssssss',
+      'sssrrrrrrrrsssss',
+      'ssrrrrrrrrrrssss',
+      'ssswwwwwwwwsssss',
+      'ssswqqwwqqwsssss',
+      'ssswqqwwqqwsssss',
+      'ssswwwddwwwsssss',
+      'gggwwwddwwwggggg',
+      'gggwwwddwwwggggg',
+      'gggggggggggggggg',
+      'gggggggggggggggg',
+    ] },
+];
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const hexToRgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const mix = (h, t, k) => { const a = hexToRgb(h), b = hexToRgb(t);
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; };
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let actx;
+function beep(f = 520, d = .07, type = 'triangle', vol = .08) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + d);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+  } catch {}
+}
+
+// ---------- state ----------
+const MAX_SLOTS = 8, BASE_SLOTS = 7, WINDOW_ROWS = 2, STEP_MS = 85;
+let lv, levelIdx, W, H, px, rowLeft, total, filled, pal;
+let board, cols, rows, slots, slotCount, state, stuckSince = 0, usedBoost = 0;
+const GAME_ID = 'theulen';
+
+function startLevel(i) {
+  levelIdx = i; usedBoost = 0;
+  lv = LEVELS[i % LEVELS.length];
+  const tier = Math.floor(i / LEVELS.length);
+  H = lv.art.length; W = Math.max(...lv.art.map(r => r.length));
+  pal = {};
+  for (const [k, c] of Object.entries(lv.pal))
+    pal[k] = { base: c, dark: mix(c, '#000000', .22), light: mix(c, '#ffffff', .45),
+               win: mix(c, '#ffffff', .3), faint: mix(c, '#ffffff', .78) };
+  px = []; rowLeft = Array(H).fill(0);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const row = lv.art[y]; const c = row[x] || row[row.length - 1];
+    px.push({ x, y, c, f: false, t: 0 }); rowLeft[y]++;
+  }
+  // fill order: bottom row first, left to right
+  const order = px.slice().sort((a, b) => b.y - a.y || a.x - b.x);
+  order.forEach((p, k) => p.o = k);
+  total = px.length; filled = 0;
+
+  // build spools; each colour split evenly, ordered roughly by when it's needed
+  const cap = Math.max(2, Math.round(total / (lv.spools + tier * 8)));
+  const byColor = {};
+  order.forEach(p => (byColor[p.c] = byColor[p.c] || []).push(p));
+  const list = [];
+  for (const [c, arr] of Object.entries(byColor)) {
+    const k = Math.max(1, Math.round(arr.length / cap));
+    const base = Math.floor(arr.length / k), extra = arr.length % k;
+    let idx = 0;
+    for (let j = 0; j < k; j++) {
+      const size = base + (j < extra ? 1 : 0);
+      list.push({ c, n: size, rank: arr[idx].o }); idx += size;
+    }
+  }
+  const spread = W * (3 + tier * 2);
+  list.forEach(s => s.key = s.rank + Math.random() * spread);
+  list.sort((a, b) => a.key - b.key);
+
+  cols = list.length <= 30 ? 6 : 8;
+  rows = Math.ceil(list.length / cols);
+  board = [];
+  for (let k = 0; k < rows * cols; k++) {
+    const s = list[k];
+    board.push(s ? { c: s.c, n: s.n, hidden: false, lock: 0 } : null);
+  }
+  // specials: hidden "?" spools and locked tiles
+  const hiddenP = i === 0 ? 0 : Math.min(.35, .15 + tier * .05);
+  board.forEach((t, k) => { if (t && k >= cols && Math.random() < hiddenP) t.hidden = true; });
+  const lockCount = i === 0 ? 0 : 2 + tier;
+  const cand = board.map((t, k) => k).filter(k => board[k] && k >= cols * 2);
+  for (let j = 0; j < lockCount && cand.length; j++) {
+    const k = cand.splice(Math.floor(Math.random() * cand.length), 1)[0];
+    board[k].lock = 3 + Math.floor(Math.random() * 4);
+  }
+
+  slots = Array(MAX_SLOTS).fill(null); slotCount = BASE_SLOTS;
+  state = 'play'; stuckSince = 0;
+  $('lvl').textContent = `Màn ${i + 1} · ${lv.name}`;
+  $('help').style.display = i === 0 ? '' : 'none';
+  $('board').style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  hideOverlay(); renderBoard(); renderSlots(); updateCount(); resizeCanvas();
+}
+
+const isReach = k => {
+  if (!board[k]) return false;
+  const r = Math.floor(k / cols), c = k % cols;
+  if (r === 0) return true;
+  return (!board[k - cols]) || (c > 0 && !board[k - 1]) || (c < cols - 1 && !board[k + 1]) ||
+         (r < rows - 1 && !board[k + cols]);
+};
+const pickable = k => board[k] && board[k].lock === 0 && isReach(k);
+
+function windowRows() {
+  const out = [];
+  for (let y = H - 1; y >= 0 && out.length < WINDOW_ROWS; y--) if (rowLeft[y] > 0) out.push(y);
+  return out;
+}
+function nextPixel(c) {
+  for (const y of windowRows())
+    for (let x = 0; x < W; x++) { const p = px[y * W + x]; if (!p.f && p.c === c) return p; }
+  return null;
+}
+
+// ---------- rendering ----------
+function ballHTML(t, cls = '') {
+  return `<div class="ball ${cls}" style="--c:${pal[t.c].base}"><span class="n">${t.n}</span></div>`;
+}
+function renderBoard() {
+  const el = $('board'); el.innerHTML = '';
+  board.forEach((t, k) => {
+    const b = document.createElement('button');
+    b.className = 'cell'; b.dataset.k = k;
+    if (!t) { b.classList.add('empty'); b.disabled = true; el.appendChild(b); return; }
+    const reach = isReach(k);
+    let cls = '';
+    if (t.hidden && reach) { t.hidden = false; cls = 'reveal'; }
+    if (!reach) b.classList.add('far');
+    b.innerHTML = t.hidden ? '<div class="ball q">?</div>' : ballHTML(t, cls);
+    if (t.lock > 0) b.innerHTML += `<div class="lock">🔒${t.lock}</div>`;
+    b.onclick = () => pick(k);
+    el.appendChild(b);
+  });
+}
+function renderSlots(popIdx = -1) {
+  const el = $('slots'); el.innerHTML = '';
+  for (let k = 0; k < MAX_SLOTS; k++) {
+    const d = document.createElement('div');
+    if (k >= slotCount) {
+      d.className = 'slot extra'; d.style.flexDirection = 'column';
+      d.innerHTML = '+1<small style="font-size:10px">30💰</small>';
+      d.title = 'Mở thêm 1 ô chờ (1 lần mỗi màn)';
+      d.onclick = addSlot;
+    } else {
+      d.className = 'slot';
+      if (slots[k]) d.innerHTML = ballHTML(slots[k], k === popIdx ? 'pop' : '');
+    }
+    el.appendChild(d);
+  }
+}
+function updateCount() { $('count').textContent = `🧵 ${filled}/${total}`; }
+
+const cv = $('pic'), ctx = cv.getContext('2d');
+function resizeCanvas() {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.width * dpr);
+}
+window.addEventListener('resize', resizeCanvas);
+const easeOutBack = t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+
+function draw(now) {
+  const size = cv.width; if (!size) return;
+  const cw = size / W, ch = size / H;
+  ctx.fillStyle = '#fbf7ee'; ctx.fillRect(0, 0, size, size);
+  const win = windowRows();
+  if (state === 'play') {
+    ctx.fillStyle = 'rgba(255,190,60,.22)';
+    for (const y of win) ctx.fillRect(0, y * ch, size, ch);
+  }
+  const r = Math.min(cw, ch) * .5;
+  for (const p of px) {
+    const cx = (p.x + .5) * cw, cy = (p.y + .5) * ch, P = pal[p.c];
+    if (p.f) {
+      const k = Math.min(1, (now - p.t) / 240);
+      const s = Math.max(0, easeOutBack(k));
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.rotate(Math.PI / 4); ctx.fillStyle = P.dark;
+      ctx.beginPath(); ctx.ellipse(0, 0, r * .98 * s, r * .44 * s, 0, 0, 7); ctx.fill();
+      ctx.rotate(-Math.PI / 2); ctx.fillStyle = P.base;
+      ctx.beginPath(); ctx.ellipse(0, 0, r * .98 * s, r * .44 * s, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = P.light;
+      ctx.beginPath(); ctx.ellipse(-r * .2 * s, -r * .12 * s, r * .4 * s, r * .12 * s, 0, 0, 7); ctx.fill();
+      ctx.restore();
+    } else {
+      const inWin = state === 'play' && win.includes(p.y);
+      ctx.fillStyle = inWin ? P.win : P.faint;
+      ctx.beginPath(); ctx.arc(cx, cy, r * (inWin ? .5 : .32), 0, 7); ctx.fill();
+    }
+  }
+}
+
+// ---------- actions ----------
+function pick(k) {
+  if (state !== 'play' || !pickable(k)) return;
+  const si = slots.findIndex((s, i) => i < slotCount && !s);
+  if (si < 0) { shake(); return; }
+  const t = board[k];
+  board[k] = null;
+  slots[si] = { c: t.c, n: t.n };
+  board.forEach(b => { if (b && b.lock > 0) b.lock--; });
+  // never leave the player stuck behind locks
+  if (!board.some((b, j) => pickable(j)) && board.some(b => b && b.lock > 0))
+    board.forEach(b => { if (b) b.lock = 0; });
+  beep(480 + si * 40);
+  renderBoard(); renderSlots(si);
+}
+function addSlot() {
+  if (slotCount >= MAX_SLOTS || state === 'win') return;
+  if (!GTG.spend(30)) return;
+  usedBoost++;
+  slotCount = MAX_SLOTS; beep(700, .1);
+  renderSlots();
+  if (state === 'lose') { state = 'play'; stuckSince = 0; hideOverlay(); }
+}
+function shake() {
+  const el = $('slots'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  beep(160, .15, 'square', .05);
+}
+function hint() {
+  if (state !== 'play') return;
+  const need = new Set();
+  for (const y of windowRows()) for (let x = 0; x < W; x++) { const p = px[y * W + x]; if (!p.f) need.add(p.c); }
+  slots.forEach(s => { if (s) need.delete(s.c); });
+  let best = -1;
+  board.forEach((t, k) => { if (best < 0 && pickable(k) && need.has(t.c)) best = k; });
+  if (best < 0) board.forEach((t, k) => { if (best < 0 && pickable(k)) best = k; });
+  if (best < 0) return;
+  if (!GTG.spend(10)) return;
+  usedBoost++;
+  const b = document.querySelector(`.cell[data-k="${best}"]`);
+  b.classList.remove('hint'); void b.offsetWidth; b.classList.add('hint');
+}
+
+// ---------- overlay ----------
+function showOverlay(title, text, buttons) {
+  $('ovT').textContent = title; $('ovP').textContent = text;
+  const row = $('ovB'); row.innerHTML = '';
+  buttons.forEach(([label, fn, primary]) => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = label; b.onclick = fn;
+    row.appendChild(b);
+  });
+  $('ov').classList.remove('hidden');
+}
+function hideOverlay() { $('ov').classList.add('hidden'); }
+
+function win() {
+  state = 'win';
+  [660, 880, 1100].forEach((f, i) => setTimeout(() => beep(f, .15), i * 120));
+  const stars = usedBoost === 0 ? 3 : usedBoost === 1 ? 2 : 1;
+  const r = GTG.result(GAME_ID, levelIdx, stars);
+  setTimeout(() => GTG.winModal({
+    title: `Xong “${lv.name}”! 🎉`, stars, earned: r.earned,
+    tip: 'Không dùng Gợi ý hay +1 ô để được 3 sao.',
+    onNext: () => startLevel(levelIdx + 1), onReplay: () => startLevel(levelIdx), onMap: openMap,
+  }), 700);
+}
+function openMap() {
+  GTG.map({ id: GAME_ID, title: '🧵 Thêu Len', bg: '#d9d4f5', accent: '#7c6bd6',
+            names: i => LEVELS[i % LEVELS.length].name, onPick: startLevel });
+}
+function lose() {
+  state = 'lose'; beep(200, .3, 'sawtooth', .05);
+  const btns = [['↻ Chơi lại', () => startLevel(levelIdx), slotCount === MAX_SLOTS]];
+  if (slotCount < MAX_SLOTS) btns.unshift(['+1 ô chờ (30💰)', addSlot, true]);
+  showOverlay('Hết chỗ chờ!', 'Các cuộn trong ô chờ không có mũi nào để thêu ở hàng đang sáng.', btns);
+}
+
+// ---------- main loop ----------
+let last = performance.now(), acc = 0;
+function tick(now) {
+  const dt = Math.min(120, now - last); last = now;
+  if (state === 'play') {
+    acc += dt;
+    let changed = false;
+    while (acc >= STEP_MS) {
+      acc -= STEP_MS;
+      for (let k = 0; k < slotCount; k++) {
+        const s = slots[k]; if (!s) continue;
+        const p = nextPixel(s.c); if (!p) continue;
+        p.f = true; p.t = now; rowLeft[p.y]--; filled++; s.n--; changed = true;
+        if (s.n <= 0) { slots[k] = null; beep(900, .05, 'sine', .05); }
+      }
+    }
+    if (changed) { renderSlots(); updateCount(); if (filled >= total) win(); }
+    // stuck: every open slot is full and none of them can stitch
+    if (state === 'play') {
+      const full = slots.slice(0, slotCount).every(Boolean);
+      const canStitch = slots.some(s => s && nextPixel(s.c));
+      if (full && !canStitch) { stuckSince = stuckSince || now; if (now - stuckSince > 500) lose(); }
+      else stuckSince = 0;
+    }
+  }
+  draw(now);
+  requestAnimationFrame(tick);
+}
+
+$('hintBtn').onclick = hint;
+$('restartBtn').onclick = () => startLevel(levelIdx);
+GTG.migrate(GAME_ID, 'theulen.level');
+GTG.bindCoins($('coins'));
+$('lvl').onclick = openMap;
+startLevel(GTG.progress(GAME_ID).unlocked);
+openMap();
+requestAnimationFrame(tick);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đom Đóm – hình ảnh</title>
+<style>
+  body { background: #1d1d22; color: #ddd; font: 13px sans-serif; margin: 12px; }
+  h3 { margin: 4px 0 8px; }
+  code { color: #ffd479; }
+  .item { display: inline-block; margin: 6px; vertical-align: top; text-align: center; }
+  .item canvas { background: repeating-conic-gradient(#3a3a44 0 25%, #2c2c34 0 50%) 0 0 / 16px 16px; display: block; }
+  #mock { display: block; margin: 8px 0 16px; }
+</style>
+</head>
+<body>
+<h3>Đom Đóm – mọi hình ảnh của game (vẽ bằng Canvas 2D)</h3>
+<p>
+  Mở trang này qua <code>tools/serve.ps1 -Root tools/art -SaveDir cocos/DomDom/assets/resources/art</code>
+  (cấu hình <code>art</code> trong .claude/launch.json), rồi gõ <code>SAVE()</code> trong Console để ghi
+  <code>atlas.png</code>, <code>atlas_map.json</code>, <code>bg.jpg</code> vào project Cocos.
+</p>
+<canvas id="mock" width="720" height="760"></canvas>
+<div id="list"></div>
+<script src="art.js"></script>
+</body>
+</html>

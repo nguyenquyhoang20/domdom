@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Góc Thư Giãn",
+  "short_name": "Góc Thư Giãn",
+  "description": "Hai game giải trí nhẹ nhàng: Thêu Len và Dọn Phòng Nhỏ. Chơi offline.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdf3e3",
+  "theme_color": "#f4ad43",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

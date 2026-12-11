@@ -1,0 +1,215 @@
+# Đom Đóm – Cocos Creator 3.8 (TypeScript)
+
+Đây là game cuộn len đã đổi chủ đề. Người chơi chạm **lọ đom đóm**, lọ lên **bệ thả**, rồi đom đóm bay ra **thắp sáng bức tranh đêm** từ dưới lên. Luật chơi giữ nguyên: chỉ thắp được **2 hàng đang sáng**, và bệ đầy mà không lọ nào thắp được thì thua.
+
+Có sẵn: 4 tranh gốc (Đèn lồng, Mèo đêm, Trăng khuyết, Nhà trong đêm), lặp lại và khó dần; lọ phủ vải "?"; lọ bị dây leo quấn; xu, sao, bản đồ màn và quà mỗi ngày.
+Mọi hình ảnh đều vẽ bằng code (Graphics + Label), **không cần file ảnh nào**.
+
+## Các file code
+
+Code thật nằm trong `D:\game\cocos\DomDom\assets\scripts`:
+
+```
+assets/scripts/
+├─ FireflyGame.ts        điểm vào (gắn vào Canvas của Main.scene): nối luật chơi với phần vẽ,
+│                        điều khiển luồng màn chơi, popup, xu
+├─ config/
+│  └─ GameConfig.ts      mọi con số cố định: luật, giá, thời gian, kích thước, màu giao diện
+├─ core/                 luật chơi thuần, không vẽ gì (không import 'cc')
+│  ├─ GameModel.ts       tạo màn, chạm lọ, đom đóm bay, Đom Đóm Chúa, thắng/thua
+│  └─ Types.ts           kiểu dữ liệu: điểm tranh, lọ, bệ, trạng thái
+├─ data/
+│  ├─ Levels.ts          các bức tranh (mỗi ký tự = 1 điểm sáng)
+│  └─ Difficulty.ts      bảng độ khó từng màn
+├─ services/
+│  ├─ Save.ts            lưu xu, sao, màn đã mở, chuỗi quà ngày, cài đặt âm thanh (trên máy)
+│  ├─ Sound.ts           âm thanh + nhạc nền tạo bằng Web Audio (không cần file âm thanh)
+│  └─ Platform.ts        nút Back của Android (bản app và bản web), thoát game, mở trang bảo mật
+└─ view/                 phần vẽ
+   ├─ TitleScreen.ts     màn hình mở game: Đom Đóm Chúa, chữ logo, Chơi / Hướng dẫn / Cài đặt
+   ├─ Tutorial.ts        màn hướng dẫn (các bước dắt tay người chơi mới)
+   ├─ Coach.ts           lớp phủ hướng dẫn: vùng sáng, bàn tay chỉ, khung lời dẫn, nút Bỏ qua
+   ├─ Art.ts             nạp ảnh atlas, hàm spr()
+   ├─ Widgets.ts         khối dựng sẵn: nút, nhãn, lọ, Đom Đóm Chúa, dây leo, vương miện
+   ├─ Layout.ts          chia chỗ trên màn hình cho từng màn
+   ├─ Background.ts      nền rừng đêm, đom đóm bay lượn
+   ├─ PictureView.ts     bức tranh trong khung gỗ
+   ├─ BoardView.ts       tủ lọ
+   ├─ PadsView.ts        bệ thả
+   ├─ Effects.ts         đom đóm bay, vòng sáng, chữ bay, màn gọi Chúa
+   ├─ Hud.ts             hàng đầu (Màn N, ↻, xu), nút Gợi ý, vòng Chúa, thanh tiến độ
+   ├─ Toast.ts           thông báo ngắn, có hàng chờ
+   ├─ ModalLayer.ts      khung popup, xếp chồng được, biết xử lý nút Back
+   └─ Screens.ts         popup thắng, thua, bản đồ (có nút Quà), quà mỗi ngày, các câu hỏi lại
+```
+
+**Nguyên tắc:**
+- `core/` chỉ chứa luật chơi, không biết gì về hình ảnh. Khi có chuyện xảy ra, nó báo cho `FireflyGame` qua `GameListener`, và `FireflyGame` bảo các phần trong `view/` vẽ lại.
+- Muốn đổi một con số (giá, thời gian, cỡ, màu), sửa trong `config/GameConfig.ts`. Các con số của HUD (độ mờ, thời gian đứng yên, cỡ chữ…) nằm trong mục `HUD` của file này.
+- Muốn đổi độ khó từng màn, sửa trong `data/Difficulty.ts`.
+
+**Thêm tranh mới:** thêm một phần tử vào `LEVELS` trong `data/Levels.ts`, gồm tên, bảng màu `pal` và các dòng `art`.
+
+Code nháp cũ trong `cocos-src/assets` đã lỗi thời, đừng sửa ở đó.
+
+## Hình ảnh
+
+Project thật dùng ảnh thay cho hình vẽ bằng code:
+- **Các ảnh:** lọ thủy tinh, kệ gỗ, khung tranh, nút, nền rừng đêm…
+- **Nơi lưu:** `assets/resources/art/`, gồm `atlas.png`, `atlas_map.json` và `bg.jpg`.
+- **Cách nạp:** `Art.ts` nạp các ảnh này khi game khởi động.
+- **Tô màu:** ảnh xám (ruột lọ, nút, quả cầu màn chơi) được tô màu trong game bằng `Sprite.color`.
+
+**Ảnh được vẽ bằng code** trong `tools/art/art.js`, nên có thể sửa và vẽ lại:
+1. Chạy cấu hình `art` trong `.claude/launch.json`. Lệnh tương đương:
+   `tools/serve.ps1 -Port 8091 -Root tools/art -SaveDir cocos/DomDom/assets/resources/art`
+2. Mở http://localhost:8091 để xem trước toàn bộ ảnh.
+3. Gõ `SAVE()` trong Console để ghi đè ảnh vào project.
+4. Build lại game.
+
+**Bố cục:** `Layout.fit()` trong `view/Layout.ts` chia chiều cao màn hình cho từng màn. Lọ được ưu tiên to nhất có thể, tranh lấy phần còn lại (400–500), chỗ thừa thành khoảng trống, dồn kệ lọ xuống gần ngón tay. Số cột (6 hoặc 8) vẫn giữ như cũ, vì đổi số cột sẽ đổi độ khó. Máy có tai thỏ hoặc thanh cử chỉ: `FireflyGame` đọc vùng an toàn của máy, đẩy hàng đầu xuống dưới tai thỏ và giữ tủ lọ trên thanh cử chỉ.
+
+## Mở game, hướng dẫn, âm thanh
+
+**Luồng mở game:** màn hình chờ của trang web (icon game, chữ "Đang tải…") → màn hình chờ của Cocos → **màn hình mở đầu** (`TitleScreen.ts`). Bấm **Chơi** là vào thẳng màn đang dở; quà mỗi ngày hiện sau đó nếu có.
+
+**Màn hướng dẫn** (level số `-1`, tranh "Hướng dẫn" 8×8 trong `data/Levels.ts`, độ khó cố định trong `tutorialDifficulty`):
+- Người chơi mới bấm **Chơi ngay** sẽ vào màn này. Người chơi cũ (đã có sao) được coi như đã xem.
+- Các bước nằm trong `view/Tutorial.ts`: chạm lọ vàng → giải thích bức tranh → chạm lọ xanh → giải thích bệ → vương miện sáng → chạm 3 lọ trắng để gọi Đom Đóm Chúa → tự chơi nốt → popup "Bạn đã sẵn sàng!" → Màn 1.
+- Khi một bước đang hiện, game dừng và chỉ nhận chạm vào vùng sáng. Nút **Bỏ qua** đưa thẳng vào Màn 1.
+- Xem lại: nút **Hướng dẫn** ở màn hình mở đầu, hoặc *Bản đồ → Cài đặt → Xem lại hướng dẫn*.
+
+**Âm thanh** (`services/Sound.ts`): tiếng chạm, đom đóm thắp sáng, Chúa, thắng, thua, xu, nút, và nhạc nền êm. Tất cả được tạo bằng Web Audio lúc chạy, nên không có file âm thanh nào. Âm thanh bắt đầu sau lần chạm đầu tiên (luật của trình duyệt). Bật/tắt riêng âm thanh và nhạc nền trong **Cài đặt** (nút bánh răng trên bản đồ, hoặc ở màn hình mở đầu).
+
+**Hình mới trong atlas** (`tools/art/art.js`): `hand` (bàn tay chỉ), `gear` (bánh răng), `logo_title` (chữ "Đom Đóm" vàng).
+
+## Màn chơi (HUD)
+
+Đặc tả đầy đủ ở `design/ux/hud.md`. Tóm tắt những gì đã làm:
+- **Hàng đầu:** nút "Màn N" (mở bản đồ, chấm đỏ khi có quà chưa nhận), nút ↻ nhỏ, ô xu. Không còn ô "12/196" và nút Quà cạnh tranh.
+- **Cạnh tranh, phía dưới:** nút Gợi ý bên trái (giá ghi bên dưới, chuyển đỏ khi thiếu xu), vòng Chúa bên phải.
+- **Thanh tiến độ:** vạch sáng mảnh trên viền gỗ dưới tranh, dài ra theo điểm đã thắp, lóe sáng khi thắng.
+- **Nút sáng đúng lúc:** Gợi ý, ↻, "+1 bệ" thường để mờ, vẫn bấm được.
+  - Gợi ý sáng và đập nhịp khi bệ còn 1 ô, hoặc khi đứng yên 8 giây mà không có đom đóm nào đang bay. Không sáng khi thiếu xu.
+  - Bệ còn 1 ô: ô trống có viền cam nhấp nháy, "+1 bệ" sáng nếu đủ 30 xu.
+  - Vòng Chúa đập nhịp khi Chúa sẵn sàng.
+  - Tối đa 2 nút đập nhịp cùng lúc, theo thứ tự ưu tiên Chúa > "+1 bệ" > Gợi ý. Khi đang mở popup thì không nút nào đập nhịp.
+- **Thông báo:** hiện ở nửa tranh không có hàng đang thắp.
+  - Thông báo tự phát xếp hàng chờ. Riêng "Không đủ xu" hiện ngay.
+  - Chạm vào thông báo thì nó tắt.
+  - Viết mỗi dòng tối đa khoảng 26 ký tự, vì nửa dưới tranh chỉ rộng chừng đó. Xuống dòng bằng `\n`.
+- **Nút ↻:** đã thắp điểm nào thì hỏi "Chơi lại màn này?", chưa thắp thì chơi lại ngay.
+- **Nút Back (và phím Esc khi thử trên máy tính):** có popup thì đóng popup; đang chơi thì mở bản đồ; ở bản đồ thì muốn thoát game. Cách thoát tùy bản:
+  - Bản app Android: hỏi "Thoát game?".
+  - Bản web và bản Play Store đóng gói từ web: báo "Bấm Back lần nữa để thoát". Bản web không tự đóng được, nên Back lần hai trong 2 giây mới thoát.
+- **Quà mỗi ngày:** chuyển vào nút Quà ở góc trên phải của bản đồ. Đây là chỗ đặt tạm, chờ đặc tả màn bản đồ.
+
+## Cân bằng độ khó
+
+- **Đom Đóm Chúa:** 3 lọ cùng màu trên bệ hợp lại, thắp ngay mọi điểm của chúng và giải phóng bệ. Chúa phải được **nạp**: vòng vương miện bên phải tranh (phía dưới) đầy dần khi đom đóm thắp tranh. Nếu Chúa lúc nào cũng dùng được thì game gần như không thể thua.
+- **Màn khó:** màn 5, 10, 15… có vòng đỏ và nhãn "KHÓ" trên bản đồ, thắng lần đầu được thêm 20 xu. Màn ngay sau màn khó dễ thở hơn.
+- **Bảng `TUNED` trong `Difficulty.ts`:** ghi cho từng màn 1–40 ba thông số. Màn sau 40 lặp lại màn 21–40.
+  - **độ xáo:** lọ cần dùng có thể bị vùi xa đến đâu.
+  - **số bệ.**
+  - **hệ số cỡ lọ:** số lớn hơn nghĩa là lọ nhỏ hơn và nhiều lọ hơn.
+- **Cách tìm ra bảng:** bot chơi thật hàng nghìn ván, dò thông số để "người chơi thường" (15% chạm bừa) thắng:
+  - Màn 1–3: khoảng 100%.
+  - Màn thường: 97% giảm dần còn 85%.
+  - Màn khó: 80% giảm dần còn 65%.
+- **Đo lại sau khi thêm hoặc sửa tranh:**
+  1. Mở game trong Chrome, ví dụ bằng Preview.
+  2. Bấm F12, vào Console, dán toàn bộ file `tools/balance-bot.js`.
+  3. Chạy `BALANCE.report([0,1,2,3,4], 30)` để xem tỉ lệ thắng, hoặc `BALANCE.calibrate(12, 30)` để lấy dòng thông số mới cho màn 13.
+  4. Chép kết quả vào bảng `TUNED` trong `data/Difficulty.ts`.
+
+  Bot chạy trên một bản luật chơi riêng (`core/GameModel.ts`), không vẽ gì và không đụng vào ván đang chơi. Nhờ vậy nó rất nhanh, khoảng 300 ván mỗi giây, nên có thể dùng 200–300 ván mỗi màn để kết quả ít dao động.
+
+## 1. Cài Cocos Creator
+
+1. Tải **Cocos Dashboard** tại https://www.cocos.com/en/creator-download, cài và đăng nhập tài khoản Cocos (miễn phí).
+2. Vào *Install*, cài **Cocos Creator 3.8.x** (bản 3.8 mới nhất).
+
+> **Trạng thái hiện tại:** bước 2 và 3 bên dưới đã xong. Project thật nằm ở `D:\game\cocos\DomDom`:
+> code ở `assets/scripts`, scene `assets/Main.scene` đã gắn sẵn `FireflyGame`, độ phân giải 720×1280.
+> Thư mục `cocos-src` chỉ là bản nháp ban đầu, **hãy sửa code trong `D:\game\cocos\DomDom\assets\scripts`**.
+> Tạo lại scene nếu lỡ xoá: `powershell -ExecutionPolicy Bypass -File D:\game\tools\make-cocos-scene.ps1` (đóng Cocos Creator trước).
+> Chạy thử bản build web: cấu hình `domdom` trong `.claude/launch.json` (http://localhost:8090).
+> Nút ▶ Preview đã đặt cố định chạy `Main.scene`. Nếu preview ra màn hình xám trống: vào
+> **Project → Project Settings → Preview → Start Scene** chọn `Main`, hoặc bấm đúp `Main.scene` trong Assets rồi preview lại.
+
+## 2. Tạo project và chép code vào
+
+1. Trong Dashboard chọn *Projects → New Project*, chọn mẫu **Empty (2D)**, đường dẫn `D:\game\cocos`, tên `DomDom`, rồi *Create*.
+2. Chép thư mục `D:\game\cocos-src\assets\scripts` vào `D:\game\cocos\DomDom\assets\`. Có thể báo Claude để Claude chép giúp.
+3. Quay lại cửa sổ Cocos Creator, đợi editor tự biên dịch (xem thanh tiến trình ở góc dưới).
+
+## 3. Gắn game vào scene (làm 1 lần)
+
+1. Ở panel **Assets**, chuột phải chọn *Create → Scene*, đặt tên `Main`, rồi bấm đúp để mở.
+2. Ở panel **Hierarchy**, nếu chưa có node `Canvas` thì chuột phải chọn *Create → UI Component → Canvas*.
+3. Chọn node **Canvas**. Ở panel **Inspector**, bấm *Add Component*, gõ `FireflyGame` rồi chọn.
+4. Lưu scene bằng `Ctrl+S`.
+5. Vào *Project → Project Settings → Project Data*: đặt **Design Width = 720**, **Design Height = 1280**, tick **Fit Width**.
+6. Bấm nút **▶ (Preview)** ở trên cùng để chơi thử trong trình duyệt.
+
+## 4. Build
+
+Có 2 cách.
+
+**A. Web Mobile.** Game web đặt trên Cloudflare Pages, đóng gói thành app bằng PWABuilder (file .aab). Có 2 cách build:
+- **Một lệnh** (đóng Cocos Creator trước): `powershell -ExecutionPolicy Bypass -File D:\game\tools\build-domdom.ps1`. Cấu hình nằm trong `tools/domdom-build.json`: bản release, có `md5Cache`, tức tên file đổi theo nội dung, nên điện thoại không giữ bản cũ sau khi cập nhật.
+- **Trong editor:** *Project → Build* → Platform **Web Mobile** → Start Scene `Main` → tick **MD5 Cache** → *Build*.
+
+Các file trang web nằm trong `cocos/DomDom/build-templates/web-mobile/`; Cocos tự chép chúng vào mỗi bản build:
+- `index.ejs`: tên game, icon, màn hình chờ, đăng ký service worker.
+- `manifest.webmanifest` và `icons/`.
+- `privacy.html`: **chính sách bảo mật**, CH Play bắt buộc phải có. Email liên hệ đã điền sẵn ở 2 chỗ (phần tiếng Việt và tiếng Anh); đổi email thì sửa cả hai. Trang này có ghi việc dùng Cloudflare Web Analytics; nếu tắt hoặc đổi công cụ thống kê thì sửa lại cho đúng. Link nộp lên Play Console: `https://domdom-5np.pages.dev/privacy`.
+- `sw.js`: service worker, giúp chơi được khi mất mạng và mở lại nhanh.
+- `_headers`: quy tắc bộ nhớ đệm (Cloudflare Pages và Netlify đều đọc file này).
+
+Nên build bằng **lệnh một dòng**. Script đó còn làm thêm mấy việc mà build trong editor không làm:
+- Trả lại tên cố định cho `sw.js`, `privacy.html`, `_headers` (MD5 Cache đổi tên cả chúng).
+- Ghi danh sách file và mã phiên bản vào `sw.js`.
+- Thêm luật "giữ 1 năm" cho từng file có mã hash vào `_headers`.
+
+**Engine đã được thu gọn** (`settings/v2/packages/engine.json`): chỉ giữ base, WebGL, 2D, UI, Graphics, Tween, render pipeline. Đã bỏ vật lý 3D (bullet), Spine, DragonBones, 3D, particle, audio, video… Nhờ vậy bản build giảm từ 7,2 MB xuống 3 MB. Nếu sau này dùng thêm tính năng nào (ví dụ `AudioSource`, `Mask`, `RichText`), bật lại module đó trong *Project → Project Settings → Feature Cropping*.
+
+**Màn hình chờ của Cocos** (logo Cocos 2 giây trước màn hình mở đầu) chưa đổi. Muốn thay bằng logo game: *Project → Project Settings → Splash Screen*. Cocos có thể yêu cầu đăng ký qua form của họ để dùng tính năng này; đừng sửa tay file build để vượt qua bước đó.
+
+**Icon** (hướng B, Đom Đóm Chúa) được vẽ bằng code trong `tools/icon/`, dùng chung hình của `tools/art`. Muốn sửa icon: chạy cấu hình `icon` trong `.claude/launch.json`, mở `http://localhost:8092/icon/index.html`, sửa `tools/icon/icon.js`, rồi gõ `SAVE_ICONS('b')` trong Console. Lệnh này ghi các file sau vào `design/icon/`:
+- `play-icon-512.png`: icon cho CH Play.
+- `adaptive-fg-432.png` và `adaptive-bg-432.png`: hai lớp icon cho bản Android native.
+- `web-*.png`: icon cho bản web. Chép các file này vào `build-templates/web-mobile/icons/` (bỏ chữ `web-` ở đầu tên) rồi build lại.
+
+**Ảnh bìa CH Play** (feature graphic): gõ `SAVE_FEATURE()` trong cùng trang đó. Lệnh này ghi file `design/icon/feature-graphic.jpg` (1024×500, JPEG không có kênh trong suốt, đúng yêu cầu của Google Play). Code vẽ ảnh nằm ở hàm `drawFeature` trong `tools/icon/icon.js`.
+
+Khi tạo trang ứng dụng trên Play Console, tải lên:
+- `play-icon-512.png` vào mục *Biểu tượng ứng dụng*.
+- `feature-graphic.jpg` vào mục *Hình ảnh nổi bật*.
+
+Kết quả nằm ở `build/web-mobile` (khoảng 3 MB; khi tải qua mạng có nén thì người chơi mới tải khoảng 1 MB).
+
+**Đưa lên server (Cloudflare Pages).** Game đang ở **https://domdom-5np.pages.dev** (dự án `domdom` trong tài khoản Cloudflare của bạn). Mỗi lần cập nhật, build xong thì chạy:
+
+    powershell -ExecutionPolicy Bypass -File D:\game\tools\deploy-cloudflare.ps1
+
+- Lần đầu trên máy mới thì thêm `-Login`: trình duyệt mở trang Cloudflare, đăng nhập rồi bấm *Allow*. Script chỉ xin quyền xem tài khoản và quản lý Pages.
+- Script dùng Wrangler (công cụ của Cloudflare, cài sẵn trong `tools/cloudflare`). Mỗi lần chạy là một phiên bản mới; các bản cũ vẫn nằm trong *Workers & Pages → domdom → Deployments*, bấm *Rollback* để quay lại.
+- Cloudflare tự bỏ đuôi `.html`: `privacy.html` chuyển thành `/privacy`, `index.html` thành `/`. Service worker đã xử lý chuyện này để chế độ offline vẫn chạy.
+- **Thống kê người truy cập:** *Workers & Pages → domdom → Metrics → Web Analytics*. Xem số lượt truy cập, quốc gia, thiết bị, trình duyệt, trang giới thiệu, tốc độ tải.
+- Hoặc bấm đúp `D:\game\DUA-GAME-LEN-SERVER.cmd`: build rồi đưa lên trong một bước.
+- Sau đó đóng gói app bằng PWABuilder như trong `D:\game\HUONG-DAN-SU-DUNG.md`, dùng link Cloudflare. Chốt tên miền trước khi đóng gói: app Android gắn với tên miền, đổi tên miền thì phải làm lại app.
+
+**Chịu tải (ví dụ 1000 người chơi cùng lúc):** game chạy hoàn toàn trên máy người chơi, không có server riêng. Server chỉ phát file tĩnh qua CDN của Cloudflare, nên số người chơi cùng lúc không làm game chậm hay sập.
+- Người chơi mới tải khoảng 1 MB. 1000 người mới tốn khoảng 1 GB.
+- Người chơi quay lại gần như không tải gì, nhờ `_headers` (file giữ 1 năm) và service worker.
+- Gói miễn phí của Cloudflare Pages không tính tiền băng thông, tối đa 500 lần deploy mỗi tháng và 20.000 file mỗi site.
+
+**B. Android native.** Ra file .aab trực tiếp, chạy offline hoàn toàn:
+1. Cài **Android Studio** để lấy Android SDK và NDK, cùng **JDK 17**.
+2. Trong Cocos Creator, mở *Preferences → Program Manager* và trỏ đến đường dẫn SDK, NDK.
+3. *Project → Build* → Platform **Android**, đặt Package Name (ví dụ `com.tencuaban.domdom`), Orientation **Portrait**, tạo keystore, rồi *Build* → *Make*.
+
+## Gặp lỗi?
+
+Mở panel **Console** trong Cocos Creator. Chụp lỗi màu đỏ gửi cho Claude để sửa.

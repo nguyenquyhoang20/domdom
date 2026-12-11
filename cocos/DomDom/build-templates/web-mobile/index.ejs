@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+
+  <!-- Đom Đóm: the engine's web-mobile template (Creator 3.8.8) plus the game's name, icons and web manifest.
+       Icons come from tools/icon (design/icon/web-*.png), copied into icons/ next to this file. -->
+  <title>Đom Đóm</title>
+
+  <!--http://www.html5rocks.com/en/mobile/mobifying/-->
+  <meta name="viewport"
+        content="width=device-width,user-scalable=no,initial-scale=1,minimum-scale=1,maximum-scale=1,minimal-ui=true"/>
+
+  <!--https://developer.apple.com/library/safari/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html-->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Đom Đóm">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#060a28">
+
+  <!-- force webkit on 360 -->
+  <meta name="renderer" content="webkit"/>
+  <meta name="force-rendering" content="webkit"/>
+  <!-- force edge on IE -->
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"/>
+  <meta name="msapplication-tap-highlight" content="no">
+
+  <!-- force full screen on some browser -->
+  <meta name="full-screen" content="yes"/>
+  <meta name="x5-fullscreen" content="true"/>
+  <meta name="360-fullscreen" content="true"/>
+
+  <!--fix fireball/issues/3568 -->
+  <!--<meta name="browsermode" content="application">-->
+  <meta name="x5-page-mode" content="app">
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="stylesheet" type="text/css" href="<%= cssUrl %>"/>
+
+  <!-- Loading screen in the game's colours while the engine downloads; the game removes #boot when it starts.
+       It sits under the canvas, which is see-through until the engine draws its first frame. -->
+  <style>
+    body { background-color: #060a28; }
+    #boot { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; pointer-events: none;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(circle at 50% 42%, #1b2a70 0%, #060a28 62%); }
+    #boot img { width: 128px; height: 128px; border-radius: 28px; animation: boot-glow 1.4s ease-in-out infinite alternate; }
+    #boot p { margin: 22px 0 0; font: 600 18px/1.4 "Segoe UI", Roboto, Arial, sans-serif; color: #ffe9a3; letter-spacing: .04em; }
+    @keyframes boot-glow { from { transform: scale(1); box-shadow: 0 0 26px rgba(255, 200, 60, .3); }
+                           to { transform: scale(1.05); box-shadow: 0 0 60px rgba(255, 200, 60, .6); } }
+    #GameDiv { position: relative; z-index: 1; }
+  </style>
+</head>
+<body>
+  <div id="boot"><img src="icons/icon-192.png" alt=""><p>Đang tải…</p></div>
+  <div id="GameDiv" cc_exact_fit_screen="true">
+      <div id="Cocos3dGameContainer">
+        <canvas id="GameCanvas" oncontextmenu="event.preventDefault()" tabindex="99"></canvas>
+      </div>
+    </div>
+  <%- include(cocosTemplate, {}) %>
+  <!-- Offline play and fast return visits (sw.js); skipped where service workers are not available (file://, old browsers). -->
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    }
+  </script>
+</body>
+</html>

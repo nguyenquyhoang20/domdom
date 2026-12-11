@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4ad43">
+<meta name="description" content="Hai game giải trí nhẹ nhàng: Thêu Len và Dọn Phòng Nhỏ. Chơi offline.">
+<title>Góc Thư Giãn</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root { --bg: #fdf3e3; --ink: #5a3d24; --card: #fff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         display: flex; justify-content: center; }
+  main { width: 100%; max-width: 460px; padding: 28px 16px; display: flex; flex-direction: column; gap: 16px; }
+  h1 { margin: 0; font-size: 28px; text-align: center; }
+  .sub { margin: 0 0 8px; text-align: center; opacity: .7; }
+  a.game { display: flex; gap: 14px; align-items: center; text-decoration: none; color: inherit;
+           background: var(--card); border-radius: 18px; padding: 16px; box-shadow: 0 4px 0 rgba(90,61,36,.15); }
+  a.game:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(90,61,36,.15); }
+  .thumb { width: 72px; height: 72px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+           font-size: 40px; flex: none; }
+  .t1 { background: #d9d4f5; } .t2 { background: #f6e3c4; }
+  .game h2 { margin: 0 0 4px; font-size: 19px; }
+  .game p { margin: 0; font-size: 14px; opacity: .75; line-height: 1.35; }
+  .bar { display: flex; justify-content: space-between; align-items: center; }
+  .chip { background: #fff; border: none; border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: 14px;
+          color: inherit; font-family: inherit; box-shadow: 0 2px 0 rgba(90,61,36,.15); }
+  .gift { cursor: pointer; }
+  .gift.ready { background: #ff8a3d; color: #fff; animation: wiggle 1.2s infinite; }
+  @keyframes wiggle { 0%,80%,100% { transform: rotate(0); } 85% { transform: rotate(-6deg); } 90% { transform: rotate(6deg); } 95% { transform: rotate(-3deg); } }
+  .prog { margin-top: 6px; font-size: 13px; font-weight: 800; color: #b07a2a; }
+  footer { margin-top: auto; text-align: center; font-size: 13px; opacity: .6; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <span class="chip" id="coins">💰 0</span>
+    <button class="chip gift" id="giftBtn">🎁 Quà mỗi ngày</button>
+  </div>
+  <h1>🧶 Góc Thư Giãn</h1>
+  <p class="sub">Chọn một trò để chơi</p>
+  <a class="game" href="theu-len/">
+    <div class="thumb t1">🧵</div>
+    <div><h2>Thêu Len</h2><p>Chọn cuộn len đúng màu để thêu hoàn chỉnh bức tranh.</p>
+      <div class="prog" data-game="theulen"></div></div>
+  </a>
+  <a class="game" href="don-phong/">
+    <div class="thumb t2">🧸</div>
+    <div><h2>Dọn Phòng Nhỏ</h2><p>Tìm đồ trong đống bừa bộn và cất vào đúng thùng.</p>
+      <div class="prog" data-game="donphong"></div></div>
+  </a>
+  <footer><a href="privacy.html">Chính sách quyền riêng tư</a></footer>
+</main>
+<script src="common.js"></script>
+<script>
+  GTG.migrate('theulen', 'theulen.level');
+  GTG.migrate('donphong', 'donphong.level');
+  GTG.bindCoins(document.getElementById('coins'));
+  document.querySelectorAll('.prog').forEach(el => {
+    const id = el.dataset.game, p = GTG.progress(id);
+    el.textContent = p.unlocked ? `Màn ${p.unlocked + 1} · ⭐ ${GTG.totalStars(id)}` : 'Chưa chơi';
+  });
+  const gift = document.getElementById('giftBtn');
+  const refreshGift = () => gift.classList.toggle('ready', GTG.dailyStatus().canClaim);
+  gift.onclick = () => GTG.dailyModal(refreshGift);
+  refreshGift();
+  if (GTG.dailyStatus().canClaim) setTimeout(() => GTG.dailyModal(refreshGift), 400);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

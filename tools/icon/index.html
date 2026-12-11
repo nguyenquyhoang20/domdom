@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đom Đóm – icon</title>
+<style>
+  body { background: #1d1d22; color: #ddd; font: 13px sans-serif; margin: 12px; }
+  h3 { margin: 4px 0 8px; }
+  code { color: #ffd479; }
+  #hidden { display: none; }
+  canvas { display: block; max-width: 100%; }
+</style>
+</head>
+<body>
+<h3>Đom Đóm – icon của game (vẽ bằng Canvas 2D, dùng chung hình của tools/art)</h3>
+<p>
+  Mở trang này qua cấu hình <code>icon</code> trong .claude/launch.json
+  (<code>tools/serve.ps1 -Root tools -SaveDir design/icon</code>).
+  Trong Console: <code>SAVE_CONCEPTS()</code> ghi bảng so sánh các hướng; <code>SAVE_ICONS()</code> ghi bộ icon cuối cùng;
+  <code>SAVE_FEATURE()</code> ghi ảnh bìa CH Play (1024×500).
+</p>
+<canvas id="sheet"></canvas>
+<!-- art.js draws its own preview into these; the icon page only needs its sprites and helpers -->
+<div id="hidden"><canvas id="mock" width="720" height="760"></canvas><div id="list"></div></div>
+<script src="../art/art.js"></script>
+<script src="icon.js"></script>
+</body>
+</html>

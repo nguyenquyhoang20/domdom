@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dọn Phòng Nhỏ</title>
+<meta name="theme-color" content="#f4ad43">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<style>
+  :root {
+    --bg: #f6e3c4; --ink: #5a3d24; --crate: #f3dcb4; --crate-d: #c99b63; --tray: #fbeed6;
+    --accent: #ff8a3d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); display: flex; justify-content: center; overflow: hidden;
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; }
+  #app { width: 100%; max-width: 480px; height: 100%; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px;
+           background: repeating-linear-gradient(90deg, #f7b955 0 10px, #f4ad43 10px 20px); }
+  header h1 { font-size: 16px; margin: 0; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  .pill { background: rgba(255,255,255,.9); border-radius: 999px; padding: 4px 10px; font-weight: 800; font-size: 13px;
+          white-space: nowrap; }
+  button.pill { border: none; font-family: inherit; color: inherit; cursor: pointer; }
+  #top { padding: 8px 10px 6px; display: flex; flex-direction: column; gap: 8px;
+         background: linear-gradient(#fdf3e3, #f6e3c4); z-index: 2; box-shadow: 0 3px 8px rgba(90,60,30,.15); }
+  #boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .box { position: relative; height: 82px; border-radius: 10px; padding: 6px 4px 4px;
+         background: repeating-linear-gradient(0deg, var(--crate) 0 13px, #ecd09f 13px 15px);
+         border: 3px solid var(--crate-d); display: flex; flex-direction: column; align-items: center;
+         justify-content: space-between; transition: transform .2s; }
+  .box .name { font-weight: 800; font-size: 14px; text-align: center; line-height: 1.1; }
+  .box .icons { font-size: 15px; letter-spacing: 1px; opacity: .8; }
+  .box .cnt { background: #fff7e8; border-radius: 8px; padding: 1px 10px; font-weight: 900; font-size: 15px;
+              border: 2px solid var(--crate-d); }
+  .box.done { animation: done .45s ease-in forwards; }
+  .box.enter { animation: enter .35s ease-out; }
+  .box.empty { opacity: .35; }
+  .box.bump { transform: scale(1.06); }
+  @keyframes done { 40% { transform: scale(1.1); } to { transform: translateY(-40px) scale(.6); opacity: 0; } }
+  @keyframes enter { from { transform: translateY(-30px); opacity: 0; } }
+  #tray { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 6px; border-radius: 12px;
+          background: #e9cf9f; box-shadow: inset 0 2px 4px rgba(0,0,0,.15); }
+  #tray.shake { animation: shake .35s; }
+  @keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+  .slot { aspect-ratio: 1; border-radius: 8px; background: var(--tray); display: flex; align-items: center;
+          justify-content: center; font-size: 26px; box-shadow: inset 0 -2px 0 #dcc193; }
+  .slot.warn { background: #ffd9c9; }
+  #tools { display: flex; gap: 8px; justify-content: center; }
+  .btn { border: none; border-radius: 12px; padding: 7px 12px; font-weight: 800; font-size: 13px; background: #fff;
+         color: var(--ink); box-shadow: 0 3px 0 rgba(0,0,0,.15); cursor: pointer; font-family: inherit; }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.15); }
+  .btn:disabled { opacity: .45; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  /* room scene */
+  #scene { position: relative; flex: 1; min-height: 300px; overflow: hidden;
+           background: linear-gradient(#f9e6ea 0 34%, #d9a874 34% 36%, #e8bd88 36%); }
+  #scene::before { /* floor boards */
+    content: ""; position: absolute; left: 0; right: 0; top: 36%; bottom: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 58px, rgba(140,90,40,.18) 58px 60px); }
+  .window { position: absolute; right: 6%; top: 4%; width: 30%; height: 24%; border: 6px solid #fff;
+            border-radius: 6px; background: linear-gradient(#a7dcf5, #e8f6fb);
+            box-shadow: 0 2px 4px rgba(0,0,0,.12); }
+  .window::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 5px; margin-left: -2px; background: #fff; }
+  .window::after { content: "🌸"; position: absolute; left: 6px; bottom: 2px; font-size: 18px; }
+  .shelf { position: absolute; left: 6%; top: 16%; width: 34%; height: 6px; background: #c98b52; border-radius: 3px;
+           box-shadow: 0 3px 0 #9c6634; }
+  .shelf::before { content: "🌵 🕯️"; position: absolute; left: 8px; bottom: 4px; font-size: 20px; }
+  .item { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; font-size: 42px; line-height: 56px;
+          text-align: center; cursor: pointer; filter: drop-shadow(0 3px 2px rgba(60,30,10,.35));
+          transition: transform .15s; }
+  .item:active { transform: scale(1.12) !important; }
+  .item.hint { animation: hint .4s 5 alternate; }
+  @keyframes hint { to { filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 10px #ffd34d); } }
+  .item.drop { animation: drop .35s ease-out; }
+  @keyframes drop { from { opacity: 0; translate: 0 -60px; } }
+  .fly { position: fixed; z-index: 50; font-size: 42px; width: 56px; height: 56px; line-height: 56px; text-align: center;
+         pointer-events: none; transition: transform .38s cubic-bezier(.5,-0.2,.6,1), opacity .38s; }
+  #toast { position: absolute; left: 50%; top: 40%; transform: translate(-50%,-50%); background: rgba(90,61,36,.85);
+           color: #fff; padding: 8px 14px; border-radius: 12px; font-weight: 700; font-size: 14px; pointer-events: none;
+           opacity: 0; transition: opacity .3s; z-index: 5; text-align: center; }
+  #ov { position: fixed; inset: 0; background: rgba(60,35,15,.5); display: flex; align-items: center;
+        justify-content: center; padding: 16px; z-index: 100; }
+  #ov.hidden { display: none; }
+  .card { background: #fffaf2; border-radius: 18px; padding: 22px; text-align: center; width: min(100%, 320px);
+          box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .card h2 { margin: 0 0 6px; }
+  .card p { margin: 0 0 16px; opacity: .8; }
+  .card .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a class="pill" href="../" style="text-decoration:none;color:inherit" aria-label="Về menu">⌂</a>
+    <h1 style="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">🧺 Dọn Phòng Nhỏ</h1>
+    <button class="pill" id="lvl">Màn 1 🗺</button>
+    <span class="pill" id="coins">💰 0</span>
+  </header>
+  <div id="top">
+    <div id="boxes"></div>
+    <div id="tray"></div>
+    <div id="tools">
+      <button class="btn" id="hintBtn">💡 Gợi ý · 10💰</button>
+      <button class="btn" id="backBtn">↩ Trả 3 món · 30💰</button>
+      <button class="btn" id="restartBtn">↻</button>
+    </div>
+  </div>
+  <div id="scene">
+    <div class="window"></div><div class="shelf"></div>
+    <div id="toast"></div>
+  </div>
+</div>
+<div id="ov" class="hidden"><div class="card"><h2 id="ovT"></h2><p id="ovP"></p><div class="row" id="ovB"></div></div></div>
+
+<script src="../common.js"></script>
+<script>
+const CATS = [
+  { name: 'Thú bông',      items: ['🧸', '🐻', '🐰', '🐱', '🐶', '🐸', '🦄'] },
+  { name: 'Đồ ăn vặt',     items: ['🍪', '🍫', '🍬', '🍭', '🍩', '🥨', '🍿'] },
+  { name: 'Làm đẹp',       items: ['💄', '💅', '🧴', '🎀', '💍'] },
+  { name: 'Sách vở',       items: ['📚', '📕', '📗', '📘', '📓'] },
+  { name: 'Quần áo',       items: ['👕', '👗', '👚', '🧦', '🧣', '🧢'] },
+  { name: 'Giày dép',      items: ['👟', '👠', '👡', '👢', '🥿'] },
+  { name: 'Đồ điện tử',    items: ['📱', '🎧', '💻', '⌚', '📷', '🎮'] },
+  { name: 'Trái cây',      items: ['🍎', '🍌', '🍊', '🍇', '🍓', '🍑'] },
+  { name: 'Đồ chơi',       items: ['🎲', '🧩', '⚽', '🏀', '🎈', '🎳'] },
+  { name: 'Bút thước',     items: ['✏️', '🖍️', '✂️', '📏', '📎', '📌'] },
+];
+const TRAY = 7, ACTIVE = 3;
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let actx;
+function beep(f = 520, d = .08, type = 'triangle', vol = .08) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + d);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+  } catch {}
+}
+
+let level, queue, boxes, tray, pile, state, zTop, busy = 0, usedBoost = 0, peakTray = 0;
+const GAME_ID = 'donphong';
+
+function startLevel(n) {
+  level = n; usedBoost = 0; peakTray = 0;
+  const nCats = Math.min(CATS.length, 4 + n);
+  const need = n === 0 ? 4 : n < 3 ? 5 : 6;
+  const cats = shuffle(CATS.map((c, i) => i)).slice(0, nCats);
+  queue = cats.map(ci => ({ ci, need, got: 0 }));
+  boxes = queue.splice(0, ACTIVE);
+  tray = []; pile = []; state = 'play'; zTop = 0; busy = 0;
+  document.querySelectorAll('.gtg-ov').forEach(e => e.remove());
+  document.querySelectorAll('.item, .fly').forEach(e => e.remove());
+
+  // every item belongs to a category of this level
+  const all = [];
+  for (const b of [...boxes, ...queue])
+    for (let k = 0; k < need; k++) all.push({ ci: b.ci, e: CATS[b.ci].items[Math.floor(Math.random() * CATS[b.ci].items.length)] });
+  shuffle(all);
+  all.forEach(it => addToPile(it, false));
+
+  $('lvl').textContent = `Màn ${n + 1} 🗺`;
+  hideOverlay(); renderBoxes(); renderTray(); updateTools();
+  toast(n === 0 ? 'Chạm đồ vật để cất vào thùng đúng loại.<br>Đồ chưa có thùng sẽ nằm chờ trong khay 7 ô.' : `${nCats} loại đồ · ${nCats * need} món`, 2600);
+}
+
+function addToPile(it, dropIn) {
+  // denser towards the bottom of the room, like a heap on the floor
+  const y = 100 - Math.pow(Math.random(), 1.6) * 62;
+  const el = document.createElement('div');
+  el.className = 'item' + (dropIn ? ' drop' : '');
+  el.textContent = it.e;
+  el.style.left = rnd(9, 91) + '%';
+  el.style.top = Math.min(93, y) + '%';
+  el.style.transform = `rotate(${rnd(-28, 28)}deg)`;
+  el.style.zIndex = ++zTop;
+  const obj = { ...it, el };
+  el.addEventListener('click', () => pick(obj));
+  $('scene').appendChild(el);
+  pile.push(obj);
+}
+
+// ---------- rendering ----------
+function renderBoxes(changed = -1) {
+  const el = $('boxes'); el.innerHTML = '';
+  for (let i = 0; i < ACTIVE; i++) {
+    const b = boxes[i];
+    const d = document.createElement('div');
+    d.className = 'box' + (b ? '' : ' empty') + (i === changed ? ' enter' : '');
+    if (b) {
+      const c = CATS[b.ci];
+      d.innerHTML = `<div class="name">${c.name}</div><div class="icons">${c.items.slice(0, 3).join('')}</div>
+                     <div class="cnt">${b.got}/${b.need}</div>`;
+    } else d.innerHTML = '<div class="name">✔</div>';
+    el.appendChild(d);
+  }
+}
+function renderTray() {
+  // keep same categories side by side
+  tray.sort((a, b) => a.ci - b.ci);
+  const el = $('tray'); el.innerHTML = '';
+  for (let i = 0; i < TRAY; i++) {
+    const d = document.createElement('div');
+    d.className = 'slot' + (tray.length >= TRAY - 1 && !tray[i] ? ' warn' : '');
+    if (tray[i]) d.textContent = tray[i].e;
+    el.appendChild(d);
+  }
+}
+function updateTools() {
+  $('backBtn').disabled = tray.length === 0 || state !== 'play';
+}
+let toastT;
+function toast(html, ms = 1500) {
+  const t = $('toast'); t.innerHTML = html; t.style.opacity = 1;
+  clearTimeout(toastT); toastT = setTimeout(() => t.style.opacity = 0, ms);
+}
+
+function fly(fromRect, toEl, emoji, done) {
+  const f = document.createElement('div');
+  f.className = 'fly'; f.textContent = emoji;
+  f.style.left = (fromRect.left + fromRect.width / 2 - 28) + 'px';
+  f.style.top = (fromRect.top + fromRect.height / 2 - 28) + 'px';
+  document.body.appendChild(f);
+  const to = toEl.getBoundingClientRect();
+  const dx = to.left + to.width / 2 - (fromRect.left + fromRect.width / 2);
+  const dy = to.top + to.height / 2 - (fromRect.top + fromRect.height / 2);
+  busy++;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    f.style.transform = `translate(${dx}px, ${dy}px) scale(.55)`;
+  }));
+  setTimeout(() => { f.remove(); busy--; done && done(); }, 400);
+}
+
+// ---------- game logic ----------
+function boxFor(ci) { return boxes.findIndex(b => b && b.ci === ci && b.got + (b.pending || 0) < b.need); }
+
+function pick(obj) {
+  if (state !== 'play' || !pile.includes(obj)) return;
+  const rect = obj.el.getBoundingClientRect();
+  const bi = boxFor(obj.ci);
+  if (bi < 0 && tray.length >= TRAY) { shake(); return; }
+  pile.splice(pile.indexOf(obj), 1);
+  obj.el.remove();
+  if (bi >= 0) sendToBox(rect, bi, obj);
+  else {
+    tray.push({ ci: obj.ci, e: obj.e });
+    peakTray = Math.max(peakTray, tray.length);
+    beep(420, .07);
+    fly(rect, $('tray').children[Math.min(tray.length - 1, TRAY - 1)], obj.e, () => { renderTray(); checkLose(); });
+    if (tray.length >= TRAY) state = 'checking';
+  }
+  updateTools();
+}
+
+function sendToBox(rect, bi, it) {
+  const b = boxes[bi];
+  b.pending = (b.pending || 0) + 1;
+  beep(620 + b.got * 60, .08);
+  fly(rect, $('boxes').children[bi], it.e, () => {
+    b.pending--; b.got++;
+    renderBoxes();
+    const el = $('boxes').children[bi];
+    el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 150);
+    if (b.got >= b.need && !b.closing) closeBox(bi);
+  });
+}
+
+function closeBox(bi) {
+  boxes[bi].closing = true;
+  $('boxes').children[bi].classList.add('done');
+  [700, 900].forEach((f, i) => setTimeout(() => beep(f, .1, 'sine'), i * 90));
+  setTimeout(() => {
+    boxes[bi] = queue.shift() || null;
+    renderBoxes(bi);
+    if (boxes.every(b => !b)) return win();
+    pullFromTray();
+  }, 480);
+}
+
+function pullFromTray() {
+  // items waiting in the tray jump into newly opened boxes
+  const slotsEl = $('tray').children;
+  let moved = false;
+  for (let i = tray.length - 1; i >= 0; i--) {
+    const bi = boxFor(tray[i].ci);
+    if (bi < 0) continue;
+    const rect = slotsEl[i].getBoundingClientRect();
+    const it = tray.splice(i, 1)[0];
+    sendToBox(rect, bi, it);
+    moved = true;
+  }
+  if (moved) { renderTray(); if (state === 'checking') state = 'play'; }
+  updateTools();
+}
+
+function checkLose() {
+  if (state === 'win') return;
+  // wait for flying items and closing boxes: a new box may still rescue the tray
+  if (busy > 0 || boxes.some(b => b && b.closing)) { setTimeout(checkLose, 200); return; }
+  if (tray.length >= TRAY) {
+    state = 'lose';
+    setTimeout(() => {
+      beep(200, .3, 'sawtooth', .05);
+      const btns = [['↩ Trả 3 món (30💰)', () => {
+        if (!GTG.spend(30)) return;
+        hideOverlay(); state = 'play'; giveBack(true);
+      }, true]];
+      btns.push(['↻ Chơi lại', () => startLevel(level), false]);
+      showOverlay('Khay đầy rồi!', 'Không còn chỗ để đồ chờ. Trả bớt 3 món về phòng hoặc chơi lại.', btns);
+    }, 250);
+  } else if (state === 'checking') state = 'play';
+}
+
+function giveBack(paid) {
+  if (!tray.length || state !== 'play') return;
+  if (!paid && !GTG.spend(30)) return;
+  usedBoost++;
+  const back = tray.splice(-3, 3);
+  back.forEach(it => addToPile(it, true));
+  renderTray(); updateTools(); beep(330, .12);
+}
+
+function shake() {
+  const el = $('tray'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  beep(160, .15, 'square', .05);
+}
+
+function isVisible(obj) {
+  const r = obj.el.getBoundingClientRect();
+  const pts = [[.5, .5], [.3, .3], [.7, .3], [.3, .7], [.7, .7]];
+  return pts.some(([fx, fy]) => document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy) === obj.el);
+}
+function hint() {
+  if (state !== 'play') return;
+  const wanted = pile.filter(o => boxFor(o.ci) >= 0 && isVisible(o));
+  const target = wanted[wanted.length - 1];
+  if (!target) { toast('Đồ cần tìm đang bị che – dọn bớt đồ phía trên!'); return; }
+  if (!GTG.spend(10)) return;
+  usedBoost++;
+  target.el.classList.remove('hint'); void target.el.offsetWidth; target.el.classList.add('hint');
+}
+
+function win() {
+  state = 'win';
+  [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => beep(f, .15), i * 110));
+  // stars: how full the tray got, capped at 2 if any booster was used
+  let stars = peakTray <= 3 ? 3 : peakTray <= 5 ? 2 : 1;
+  if (usedBoost > 0) stars = Math.min(stars, 2);
+  const r = GTG.result(GAME_ID, level, stars);
+  setTimeout(() => GTG.winModal({
+    title: 'Phòng sạch bong! ✨', stars, earned: r.earned,
+    tip: 'Giữ khay chờ tối đa 3 món và không dùng hỗ trợ để được 3 sao.',
+    onNext: () => startLevel(level + 1), onReplay: () => startLevel(level), onMap: openMap,
+  }), 500);
+}
+function openMap() {
+  GTG.map({ id: GAME_ID, title: '🧺 Dọn Phòng', bg: '#f6e3c4', accent: '#f4ad43', onPick: startLevel });
+}
+
+function showOverlay(title, text, buttons) {
+  $('ovT').textContent = title; $('ovP').textContent = text;
+  const row = $('ovB'); row.innerHTML = '';
+  buttons.forEach(([label, fn, primary]) => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = label; b.onclick = fn;
+    row.appendChild(b);
+  });
+  $('ov').classList.remove('hidden');
+}
+function hideOverlay() { $('ov').classList.add('hidden'); }
+
+$('hintBtn').onclick = hint;
+$('backBtn').onclick = () => giveBack(false);
+$('restartBtn').onclick = () => startLevel(level);
+$('lvl').onclick = openMap;
+GTG.migrate(GAME_ID, 'donphong.level');
+GTG.bindCoins($('coins'));
+startLevel(GTG.progress(GAME_ID).unlocked);
+openMap();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
+</script>
+</body>
+</html>

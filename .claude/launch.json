@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve.ps1", "-Port", "8080"],
+      "port": 8080
+    },
+    {
+      "name": "domdom",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve.ps1", "-Port", "8090", "-Root", "cocos/DomDom/build/web-mobile"],
+      "port": 8090
+    },
+    {
+      "name": "art",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve.ps1", "-Port", "8091", "-Root", "tools/art", "-SaveDir", "cocos/DomDom/assets/resources/art"],
+      "port": 8091
+    },
+    {
+      "name": "icon",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve.ps1", "-Port", "8092", "-Root", "tools", "-SaveDir", "design/icon"],
+      "port": 8092
+    }
+  ]
+}
