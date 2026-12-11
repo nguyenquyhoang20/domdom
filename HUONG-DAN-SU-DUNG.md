@@ -105,7 +105,9 @@ Icon và ảnh bìa cho trang CH Play nằm trong `D:\game\design\icon\`: `play-
 
 ## 7. Lưu code lên GitHub
 
-Code nằm ở **https://github.com/nguyenquyhoang20/domdom** (repo công khai: ai cũng xem được). Mỗi lần sửa xong một phần, mở PowerShell rồi chạy:
+Code nằm ở **https://github.com/nguyenquyhoang20/domdom** (repo công khai: ai cũng xem được). Mỗi lần sửa xong một phần, **bấm đúp `D:\game\LUU-CODE-LEN-GITHUB.cmd`**: cửa sổ hiện danh sách file đã đổi, bạn gõ một câu mô tả ngắn rồi nhấn Enter, script sẽ commit và đẩy lên. Thấy dòng xanh `Xong. Code da len ...` là được.
+
+Muốn gõ lệnh thì mở PowerShell rồi chạy:
 
 ```powershell
 cd D:\game
@@ -113,6 +115,8 @@ git add -A
 git commit -m "Mô tả ngắn điều bạn vừa sửa"
 git push
 ```
+
+Nếu báo `git is not recognized`, nghĩa là cửa sổ đó được mở trước khi cài Git. Mở cửa sổ PowerShell mới (hoặc khởi động lại app Claude nếu dùng Terminal trong app), hoặc dùng file bấm đúp ở trên.
 
 - `git status` cho biết file nào đã đổi. `git log --oneline` liệt kê các lần lưu trước.
 - File build, thư viện tạm của Cocos, thư mục `downloads`, `backups`, công cụ cài trên máy và file khoá ký app (`*.keystore`) **không** được đưa lên. Danh sách nằm trong `.gitignore`.
@@ -125,6 +129,7 @@ git push
 | File / thư mục | Dùng để |
 |---|---|
 | `DUA-GAME-LEN-SERVER.cmd` | Bấm đúp: build và đưa game lên server. |
+| `LUU-CODE-LEN-GITHUB.cmd` | Bấm đúp: lưu code lên GitHub (commit + push). |
 | `cocos\DomDom\` | Dự án Cocos Creator (mở bằng editor). |
 | `cocos\DomDom\build-templates\web-mobile\` | Trang web bọc game: màn hình chờ, icon, `privacy.html`, `sw.js` (chơi offline), `_headers` (bộ nhớ đệm). |
 | `cocos\DomDom\build\web-mobile\` | Bản build mới nhất, thứ được đưa lên server. Tạo lại mỗi lần build, đừng sửa tay. |
