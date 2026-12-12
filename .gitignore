@@ -20,6 +20,10 @@ backups/
 # Skills are restored from skills-lock.json with `npx skills install`; the lock file itself is committed.
 .claude/skills/
 .agents/
+# skill folders the installer makes for other AI tools (Trae, Zencoder, Terramind)
+.trae/
+.zencoder/
+.terramind/
 
 # --- keys and secrets (never commit) ------------------------------------------------------------------
 *.keystore

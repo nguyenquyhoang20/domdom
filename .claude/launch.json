@@ -24,6 +24,12 @@
       "runtimeExecutable": "powershell",
       "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve.ps1", "-Port", "8092", "-Root", "tools", "-SaveDir", "design/icon"],
       "port": 8092
+    },
+    {
+      "name": "opengame",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:MOTION_DATA_DIR = Join-Path $env:USERPROFILE '.opengame\\workspace'; $env:OPENMOTION_TELEMETRY = '0'; $env:DO_NOT_TRACK = '1'; $env:PORT = '4173'; Set-Location D:\\opengame; npm.cmd run prepare:account; npm.cmd start"],
+      "port": 4173
     }
   ]
 }
