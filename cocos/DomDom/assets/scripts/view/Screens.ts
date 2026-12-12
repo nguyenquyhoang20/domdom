@@ -1,12 +1,14 @@
 import { Graphics, Label, Node, Vec3, tween } from 'cc';
 import { COLOR, HUD, PRICE_PAD } from '../config/GameConfig';
 import { isHard } from '../data/Difficulty';
+import { LEVEL_COUNT } from '../data/Levels';
 import { DAILY, getSave } from '../services/Save';
 import { sound } from '../services/Sound';
 import { spr } from './Art';
 import { ModalButton, ModalLayer } from './ModalLayer';
 import { Toaster } from './Toast';
 import { alertDot, clearChildren, hex, makeKing, mkButton, mkLabel, mkNode, shade, shadowed } from './Widgets';
+import { L, getLang } from '../services/I18n';
 
 /** What the map needs from the game. */
 export interface MapActions {
@@ -37,12 +39,30 @@ export class Screens {
 
     constructor(private readonly modals: ModalLayer, private readonly toaster: Toaster) { }
 
+    /** Sparks flying out of a star that just landed on the win popup. */
+    private starBurst(card: Node, at: Vec3, big: number) {
+        for (let k = 0; k < 10; k++) {
+            const a = (k / 10) * Math.PI * 2 + Math.random() * 0.4, r = (80 + Math.random() * 40) * big;
+            const sp = spr(card, k % 2 ? 'spark' : 'star', 30 * big, 30 * big, at.x, at.y, hex(k % 3 ? '#ffe27a' : '#ffffff')).node;
+            sp.angle = Math.random() * 90;
+            tween(sp).to(0.5, { position: new Vec3(at.x + Math.cos(a) * r, at.y + Math.sin(a) * r, 0), scale: new Vec3(0.1, 0.1, 1), angle: sp.angle + 120 }, { easing: 'sineOut' })
+                .call(() => { if (sp.isValid) sp.destroy(); }).start();
+        }
+    }
+
+    /** After the last level: every picture is lit. */
+    allClear(map: () => void) {
+        this.modals.show(L('Tuyệt vời!', 'Amazing!'),
+            L(`Bạn đã thắp sáng cả ${LEVEL_COUNT} bức tranh!\nChơi lại các màn để gom đủ 3 sao nhé.`, `You lit up all ${LEVEL_COUNT} pictures!\nReplay the levels to collect every star.`),
+            [{ label: L('Bản đồ', 'Map'), primary: true, onClick: () => map() }], 420, undefined, { onBack: close => { close(); map(); } });
+    }
+
     win(stars: number, earned: number, hard: boolean, on: { map(): void; replay(): void; next(): void }) {
-        const msg = (hard ? 'Vượt qua màn khó! ' : '') + ['', 'Tốt lắm!', 'Rất giỏi!', 'Hoàn hảo!'][stars];
-        this.modals.show('Thắp sáng xong!', '', [
-            { label: 'Bản đồ', onClick: () => on.map() },
-            { label: 'Chơi lại', onClick: () => on.replay() },
-            { label: 'Màn tiếp', primary: true, onClick: () => on.next() },
+        const msg = (hard ? L('Vượt qua màn khó! ', 'Hard level beaten! ') : '') + ['', L('Tốt lắm!', 'Well done!'), L('Rất giỏi!', 'Great!'), L('Hoàn hảo!', 'Perfect!')][stars];
+        this.modals.show(L('Thắp sáng xong!', 'All lit up!'), '', [
+            { label: L('Bản đồ', 'Map'), onClick: () => on.map() },
+            { label: L('Chơi lại', 'Replay'), onClick: () => on.replay() },
+            { label: L('Màn tiếp', 'Next'), primary: true, onClick: () => on.next() },
         ], 540, card => {
             for (let i = 0; i < 3; i++) {
                 const big = i === 1 ? 1.15 : 1;
@@ -50,12 +70,24 @@ export class Screens {
                 if (i < stars) spr(s, 'glow', 190 * big, 190 * big, 0, 0, hex('#ffc21a', 120));
                 spr(s, i < stars ? 'star' : 'star_off', 110 * big, 110 * big);
                 s.setScale(0, 0, 1);
-                tween(s).delay(0.15 + i * 0.2).to(0.35, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
+                tween(s).delay(0.15 + i * 0.2).to(0.35, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' })
+                    .call(() => { if (i < stars) { this.starBurst(card, s.position, big); sound.star(i); } }).start();
             }
-            shadowed(mkLabel(card, msg + (stars < 3 ? '\nKhông dùng hỗ trợ để được 3 sao.' : ''), 24, hex(COLOR.textSoft), 0, -30, true, 520));
+            shadowed(mkLabel(card, msg + (stars < 3 ? L('\nKhông dùng hỗ trợ để được 3 sao.', '\nWin without help to get 3 stars.') : ''), 24, hex(COLOR.textSoft), 0, -30, true, 520));
             const e = mkNode('earn', card, 200, 50, 0, -102);
             spr(e, 'coin', 46, 46, -46, 0);
-            shadowed(mkLabel(e, `+${earned}`, 36, hex(COLOR.gold), 18, 0));
+            // the coins count up once the stars are in
+            const coins = shadowed(mkLabel(e, '+0', 36, hex(COLOR.gold), 18, 0));
+            const count = { v: 0 };
+            tween(count).delay(0.75).to(0.6, { v: earned }, {
+                easing: 'sineOut',
+                onUpdate: () => { const v = Math.round(count.v); if (coins.isValid && coins.string !== '+' + v) { coins.string = '+' + v; sound.tick(); } },
+            }).call(() => {
+                if (!coins.isValid) return;
+                coins.string = '+' + earned;
+                e.setScale(1.3, 1.3, 1);
+                tween(e).to(0.25, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
+            }).start();
         }, { onBack: close => { close(); on.map(); } });
     }
 
@@ -63,18 +95,18 @@ export class Screens {
     lose(canBuy: boolean, on: { buyPad(): boolean; replay(): void; map(): void }) {
         const btns: ModalButton[] = [];
         if (canBuy) {
-            btns.push({ label: `+1 bệ (${PRICE_PAD} xu)`, primary: true, keep: true, onClick: close => { if (on.buyPad()) close(); } });
+            btns.push({ label: L(`+1 bệ (${PRICE_PAD} xu)`, `+1 pad (${PRICE_PAD} coins)`), primary: true, keep: true, onClick: close => { if (on.buyPad()) close(); } });
         }
-        btns.push({ label: 'Chơi lại', primary: !canBuy, onClick: () => on.replay() });
-        this.modals.show('Hết chỗ trên bệ!', 'Các lọ trên bệ không còn điểm nào để thắp\nở 2 hàng đang sáng, và chưa gọi được\nĐom Đóm Chúa để giải phóng bệ.', btns, 450,
+        btns.push({ label: L('Chơi lại', 'Replay'), primary: !canBuy, onClick: () => on.replay() });
+        this.modals.show(L('Hết chỗ trên bệ!', 'Out of pads!'), L('Các lọ trên bệ không còn điểm nào để thắp\nở 2 hàng đang sáng, và chưa gọi được\nĐom Đóm Chúa để giải phóng bệ.', 'The jars on the pads have nothing left to light\nin the 2 glowing rows, and the Firefly King\nis not ready to free the pads.'), btns, 450,
             undefined, { onBack: close => { close(); on.map(); } });
     }
 
     /** "Chơi lại màn này?" before throwing away a level in progress. */
     confirmRestart(restart: () => void) {
-        this.modals.show('Chơi lại màn này?', 'Các điểm đã thắp sẽ mất.', [
-            { label: 'Chơi lại', onClick: () => restart() },
-            { label: 'Tiếp tục', primary: true },
+        this.modals.show(L('Chơi lại màn này?', 'Restart this level?'), L('Các điểm đã thắp sẽ mất.', 'The dots you lit will be lost.'), [
+            { label: L('Chơi lại', 'Restart'), onClick: () => restart() },
+            { label: L('Tiếp tục', 'Keep playing'), primary: true },
         ], 330);
     }
 
@@ -95,20 +127,20 @@ export class Screens {
                 const x = -210 + (j % 4) * 140, y = 300 - Math.floor(j / 4) * 135;
                 this.levelButton(grid, i, x, y, () => on.pick(i));
             }
-            pageLabel.string = `Trang ${page + 1}`;
+            pageLabel.string = L(`Trang ${page + 1}`, `Page ${page + 1}`);
         };
-        this.modals.show(`Bản đồ  ·  ${save.totalStars()} sao`, '', [{ label: 'Đóng' }], 1040, card => {
+        this.modals.show(L(`Bản đồ  ·  ${save.totalStars()} sao`, `Map  ·  ${save.totalStars()} stars`), '', [{ label: L('Đóng', 'Close') }], 1040, card => {
             grid = mkNode('grid', card, 560, 700, 0, 0);
             pageLabel = shadowed(mkLabel(card, '', HUD.minFont, hex(COLOR.textSoft), 0, -370));
             mkButton(card, '<', 88, 64, -180, -370, hex(COLOR.button), hex(COLOR.text), () => { if (page > 0) { page--; draw(); } });
             mkButton(card, '>', 88, 64, 180, -370, hex(COLOR.button), hex(COLOR.text), () => {
-                if ((page + 1) * PER <= save.d.unlocked) { page++; draw(); } else this.toaster.show('Thắng thêm màn để mở tiếp');
+                if ((page + 1) * PER <= save.d.unlocked) { page++; draw(); } else this.toaster.show(L('Thắng thêm màn để mở tiếp', 'Win more levels to open the next page'));
             });
             // daily gift (moved here from the play screen)
             const gift = mkNode('gift', card, 96, 110, 236, 440);
             spr(gift, 'glow', 110, 110, 0, 10, hex(COLOR.accent, 90));
             spr(gift, 'gift', 64, 64, 0, 10);
-            shadowed(mkLabel(gift, 'Quà', HUD.minFont, hex(COLOR.textSoft), 0, -36));
+            shadowed(mkLabel(gift, L('Quà', 'Gift'), HUD.minFont, hex(COLOR.textSoft), 0, -36));
             this.mapGiftDot = alertDot(gift, 26, 36);
             this.mapGiftDot.active = save.dailyStatus().canClaim;
             gift.on(Node.EventType.TOUCH_END, () => this.daily(() => on.giftClaimed()));
@@ -117,7 +149,7 @@ export class Screens {
             spr(gear, 'orb', 64, 64, 0, 10, hex(COLOR.button));
             spr(gear, 'orb_gloss', 64, 64, 0, 10);
             spr(gear, 'gear', 36, 36, 0, 11);
-            shadowed(mkLabel(gear, 'Cài đặt', HUD.minFont, hex(COLOR.textSoft), 0, -36));
+            shadowed(mkLabel(gear, L('Cài đặt', 'Settings'), HUD.minFont, hex(COLOR.textSoft), 0, -36));
             gear.on(Node.EventType.TOUCH_END, () => { sound.click(); on.settings(); });
             draw();
         }, {
@@ -128,9 +160,9 @@ export class Screens {
 
     /** "Thoát game?" (Back on the map). */
     confirmExit(exit: () => void) {
-        this.modals.show('Thoát game?', '', [
-            { label: 'Thoát', onClick: () => exit() },
-            { label: 'Ở lại', primary: true },
+        this.modals.show(L('Thoát game?', 'Quit the game?'), '', [
+            { label: L('Thoát', 'Quit'), onClick: () => exit() },
+            { label: L('Ở lại', 'Stay'), primary: true },
         ], 260);
     }
 
@@ -139,10 +171,10 @@ export class Screens {
         const save = getSave();
         const s = save.dailyStatus();
         const text = s.canClaim
-            ? `Chuỗi ${s.streak} ngày liên tiếp.\nBỏ lỡ 1 ngày sẽ tính lại từ đầu!`
-            : `Đã nhận quà hôm nay (chuỗi ${s.streak} ngày).\nQuay lại vào ngày mai nhé!`;
+            ? L(`Chuỗi ${s.streak} ngày liên tiếp.\nBỏ lỡ 1 ngày sẽ tính lại từ đầu!`, `${s.streak}-day streak.\nMiss a day and it starts over!`)
+            : L(`Đã nhận quà hôm nay (chuỗi ${s.streak} ngày).\nQuay lại vào ngày mai nhé!`, `Today's gift is claimed (${s.streak}-day streak).\nCome back tomorrow!`);
         const buttons: ModalButton[] = s.canClaim
-            ? [{ label: `Nhận ${DAILY[s.day - 1]} xu`, primary: true, onClick: () => {
+            ? [{ label: L(`Nhận ${DAILY[s.day - 1]} xu`, `Get ${DAILY[s.day - 1]} coins`), primary: true, onClick: () => {
                 const r = save.claimDaily();
                 sound.coin();
                 this.toaster.show(`+${r} xu`);
@@ -150,7 +182,7 @@ export class Screens {
                 onClaimed();
             } }]
             : [{ label: 'OK', primary: true }];
-        this.modals.show('Quà mỗi ngày', text, buttons, 540, card => {
+        this.modals.show(L('Quà mỗi ngày', 'Daily gift'), text, buttons, 540, card => {
             spr(card, 'gift', 60, 60, -176, 540 / 2 - 60);                // beside the title, clear of the text under it
             for (let i = 0; i < 7; i++) {
                 const d = i + 1;
@@ -160,7 +192,7 @@ export class Screens {
                 if (today) spr(n, 'glow', 140, 140, 0, 0, hex(COLOR.accent, 140));
                 spr(n, 'btn', 72, 110, 0, 0, hex(got ? COLOR.success : today ? COLOR.accent : '#3a4590'));
                 spr(n, 'btn_gloss', 72, 110);
-                shadowed(mkLabel(n, `Ngày ${d}`, 15, hex(COLOR.text), 0, 34));
+                shadowed(mkLabel(n, L(`Ngày ${d}`, `Day ${d}`), 15, hex(COLOR.text), 0, 34));
                 shadowed(mkLabel(n, got ? '✓' : String(DAILY[i]), 26, hex(COLOR.text), 0, 6));
                 spr(n, 'coin', 26, 26, 0, -26);
             }
@@ -169,8 +201,8 @@ export class Screens {
 
     /** End of the tutorial: the King says well done, and the button goes on to Màn 1. */
     tutorialDone(next: () => void) {
-        this.modals.show('Bạn đã sẵn sàng!', 'Bạn đã biết cách chơi Đom Đóm.\nCùng thắp sáng Màn 1 nhé!', [
-            { label: 'Vào Màn 1', primary: true, onClick: () => next() },
+        this.modals.show(L('Bạn đã sẵn sàng!', 'You are ready!'), L('Bạn đã biết cách chơi Đom Đóm.\nCùng thắp sáng Màn 1 nhé!', 'Now you know how to play Đom Đóm.\nLet us light up Level 1!'), [
+            { label: L('Vào Màn 1', 'Play Level 1'), primary: true, onClick: () => next() },
         ], 500, card => {
             const k = makeKing(card, COLOR.firefly, 130);
             k.setPosition(0, -30, 0);
@@ -179,14 +211,22 @@ export class Screens {
         }, { onBack: close => { close(); next(); } });
     }
 
-    /** Sound and music switches, the tutorial again, and the privacy policy. */
+    /** Sound and music switches, the language, the tutorial again, and the privacy policy. */
     settings(on: SettingsActions) {
         const save = getSave();
-        this.modals.show('Cài đặt', '', [{ label: 'Đóng', primary: true }], 620, card => {
-            this.toggleRow(card, 150, 'Âm thanh', () => save.d.settings.sound, v => sound.setSound(v));
-            this.toggleRow(card, 56, 'Nhạc nền', () => save.d.settings.music, v => sound.setMusic(v));
-            mkButton(card, 'Xem lại hướng dẫn', 420, 76, 0, -52, hex(COLOR.button), hex(COLOR.text), () => on.tutorial(), 26);
-            const link = shadowed(mkLabel(card, 'Chính sách bảo mật', HUD.minFont, hex(COLOR.textSoft), 0, -138, false));
+        const close = this.modals.show(L('Cài đặt', 'Settings'), '', [{ label: L('Đóng', 'Close'), primary: true }], 720, card => {
+            this.toggleRow(card, 196, L('Âm thanh', 'Sound'), () => save.d.settings.sound, v => sound.setSound(v));
+            this.toggleRow(card, 106, L('Nhạc nền', 'Music'), () => save.d.settings.music, v => sound.setMusic(v));
+            // language: the button shows the current one; tapping switches and reopens the popup in the new language
+            const row = mkNode('lang', card, 520, 80, 0, 16);
+            shadowed(mkLabel(row, L('Ngôn ngữ', 'Language'), 30, hex(COLOR.text), -130, 0));
+            mkButton(row, getLang() === 'vi' ? 'Tiếng Việt' : 'English', 210, 68, 130, 0, hex(COLOR.button), hex(COLOR.gold), () => {
+                save.chooseLang(getLang() === 'vi' ? 'en' : 'vi');
+                close();
+                this.settings(on);
+            }, 26);
+            mkButton(card, L('Xem lại hướng dẫn', 'Replay the tutorial'), 420, 76, 0, -84, hex(COLOR.button), hex(COLOR.text), () => on.tutorial(), 26);
+            const link = shadowed(mkLabel(card, L('Chính sách bảo mật', 'Privacy policy'), HUD.minFont, hex(COLOR.textSoft), 0, -170, false));
             link.node.on(Node.EventType.TOUCH_END, () => on.privacy());
         });
     }
@@ -198,7 +238,7 @@ export class Screens {
         const draw = () => {
             row.children.filter(c => c.name === 'btn').forEach(c => c.destroy());
             const on = get();
-            mkButton(row, on ? 'Bật' : 'Tắt', 170, 68, 150, 0, hex(on ? COLOR.success : '#5a6078'), hex(COLOR.text), () => {
+            mkButton(row, on ? L('Bật', 'On') : L('Tắt', 'Off'), 170, 68, 150, 0, hex(on ? COLOR.success : '#5a6078'), hex(COLOR.text), () => {
                 set(!get());
                 draw();
             }, 28);
@@ -224,7 +264,7 @@ export class Screens {
             const tg = tag.addComponent(Graphics);
             tg.fillColor = hex('#7a1020', open ? 255 : 170); tg.roundRect(-27, -15, 54, 26, 13); tg.fill();
             tg.fillColor = hex('#e03e52', open ? 255 : 170); tg.roundRect(-27, -12, 54, 25, 12.5); tg.fill();
-            mkLabel(tag, 'KHÓ', 14, hex(COLOR.text), 0, 1);
+            mkLabel(tag, L('KHÓ', 'HARD'), 14, hex(COLOR.text), 0, 1);
         }
         if (open) {
             const l = mkLabel(n, String(i + 1), 36, hex(COLOR.text), 0, 13);
@@ -234,7 +274,7 @@ export class Screens {
             if (cur) tween(n).repeat(40, tween<Node>().to(0.6, { scale: new Vec3(1.08, 1.08, 1) }).to(0.6, { scale: new Vec3(1, 1, 1) })).start();
         } else {
             spr(n, 'lock', 46, 46, 0, 12);
-            n.on(Node.EventType.TOUCH_END, () => this.toaster.show('Thắng màn trước để mở khoá'));
+            n.on(Node.EventType.TOUCH_END, () => this.toaster.show(L('Thắng màn trước để mở khoá', 'Win the level before to unlock it')));
         }
     }
 }

@@ -2,6 +2,7 @@ import { BlockInputEvents, Color, EventTouch, Graphics, Label, Node, UIOpacity, 
 import { COLOR, HUD } from '../config/GameConfig';
 import { spr } from './Art';
 import { destroyDeep, hex, mkLabel, mkNode, shadowed } from './Widgets';
+import { L } from '../services/I18n';
 
 /** A rectangle in design pixels (origin at the screen centre): centre (x, y) and size. */
 export interface Rect { x: number; y: number; w: number; h: number; }
@@ -73,7 +74,7 @@ export class Coach {
 
         // skip, top right (stops the touch so it does not also count as "continue")
         const skip = mkNode('skip', root, 150, 64, 270, top - 60);
-        shadowed(mkLabel(skip, 'Bỏ qua ›', HUD.minFont, hex(COLOR.textSoft)));
+        shadowed(mkLabel(skip, L('Bỏ qua ›', 'Skip ›'), HUD.minFont, hex(COLOR.textSoft)));
         skip.on(Node.EventType.TOUCH_END, (e: EventTouch) => { e.propagationStopped = true; this.onSkip(); });
 
         root.on(Node.EventType.TOUCH_END, (e: EventTouch) => {
@@ -120,7 +121,7 @@ export class Coach {
         label.updateRenderData(true);
         const th = label.node.getComponent(UITransform)!.height;
         let hint: Label | null = null;
-        if (step.tapHint) hint = shadowed(mkLabel(n, 'Chạm để tiếp tục', 22, hex(COLOR.gold), 0, 0, true));
+        if (step.tapHint) hint = shadowed(mkLabel(n, L('Chạm để tiếp tục', 'Tap to continue'), 22, hex(COLOR.gold), 0, 0, true));
         const bh = Math.max(80, th + 36 + (hint ? 34 : 0));
         n.getComponent(UITransform)!.setContentSize(w, bh);
         bg.node.getComponent(UITransform)!.setContentSize(w, bh);

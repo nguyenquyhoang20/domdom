@@ -1,5 +1,5 @@
-import { LEVELS, LevelDef, TUTORIAL } from '../data/Levels';
-import { Difficulty, difficultyFor, tutorialDifficulty } from '../data/Difficulty';
+import { LEVELS, LEVEL_COUNT, LevelDef, TUTORIAL } from '../data/Levels';
+import { Difficulty, difficultyFor, jarCount, targetWinRate, tutorialDifficulty } from '../data/Difficulty';
 import { KING_SIZE, MAX_PADS, STUCK_TIME, TICK, WINDOW_ROWS } from '../config/GameConfig';
 import { GameState, Jar, PadJar, Px } from './Types';
 
@@ -11,7 +11,7 @@ import { GameState, Jar, PadJar, Px } from './Types';
 // one colour fuse into a King that lights all their dots at once, anywhere in the picture, and frees their pads.
 // The level is lost when the pads are full, none of them can light anything and no King can be summoned.
 //
-// FireflyGame listens to the model (GameListener) to draw. Balance bots (tools/balance-bot.js) drive a
+// FireflyGame listens to the model (GameListener) to draw. Balance bots (tools/level-bot.js) drive a
 // second, silent instance thousands of times.
 
 /** A King firefly was summoned: which jars fused, and the dots it lights. */
@@ -63,12 +63,17 @@ const SILENT: GameListener = {
 export class GameModel {
     static readonly TICK = TICK;
 
-    /** Level i (levels repeat once the pictures run out); a negative index is the tutorial. */
-    static level(i: number): LevelDef { return i < 0 ? TUTORIAL : LEVELS[i % LEVELS.length]; }
+    static readonly LEVEL_COUNT = LEVEL_COUNT;
+    /** For the balance bots (tools/level-bot.js). */
+    static readonly jarCount = jarCount;
+    static readonly targetWinRate = targetWinRate;
+
+    /** Level i (0 .. LEVEL_COUNT-1); a negative index is the tutorial. */
+    static level(i: number): LevelDef { return i < 0 ? TUTORIAL : LEVELS[Math.min(i, LEVELS.length - 1)]; }
     /** Default difficulty of level i. */
     static difficulty(i: number): Difficulty {
-        const jars = GameModel.level(i).jars;
-        return i < 0 ? tutorialDifficulty(jars) : difficultyFor(i, jars);
+        const lv = GameModel.level(i);
+        return i < 0 ? tutorialDifficulty(lv.jars) : difficultyFor(i, lv);
     }
 
     listener: GameListener = SILENT;
@@ -78,6 +83,8 @@ export class GameModel {
     // level
     levelIdx = 0;
     name = '';
+    /** English name of the level. */
+    nameEn = '';
     hard = false;
     pal: { [ch: string]: string } = {};
     W = 0;
@@ -115,6 +122,7 @@ export class GameModel {
         const lv = GameModel.level(i);
         this.levelIdx = i;
         this.name = lv.name;
+        this.nameEn = lv.en;
         this.hard = d.hard;
         this.usedBoost = 0;
 

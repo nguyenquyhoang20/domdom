@@ -2,6 +2,7 @@ import { Color, Graphics, Label, Node, Sprite, UIOpacity, UITransform, Vec3, twe
 import { COLOR, DESIGN_W, HUD, PRICE_HINT } from '../config/GameConfig';
 import { spr } from './Art';
 import { Layout } from './Layout';
+import { L, onLangChange } from '../services/I18n';
 import {
     alertDot, bounce, growHitArea, hex, mkButton, mkLabel, mkNode, roundButton, setDim, setPulse, shadowed, shake,
 } from './Widgets';
@@ -46,6 +47,8 @@ export class Hud {
     private barShown = 0;
     private barTarget = 0;
     private barW = 0;
+    private shownLevel = 0;
+    private shownHard = false;
 
     constructor(parent: Node, private readonly layout: Layout, actions: HudActions) {
         // header: level/map button (red dot = daily gift waiting), small restart button, coins
@@ -78,7 +81,8 @@ export class Hud {
         this.meterGlow = spr(this.meter, 'glow', 150, 150, 0, 0, hex(COLOR.firefly, 150));
         this.meterCrown = spr(this.meter, 'crown', 50, 40, 0, 2);
         this.meter.on(Node.EventType.TOUCH_END, () => actions.meterInfo());
-        shadowed(mkLabel(this.meter, 'Chúa', HUD.minFont, hex(COLOR.textSoft), 0, -64));
+        const kingLabel = shadowed(mkLabel(this.meter, L('Chúa', 'King'), HUD.minFont, hex(COLOR.textSoft), 0, -64));
+        onLangChange(() => { kingLabel.string = L('Chúa', 'King'); this.setLevel(this.shownLevel, this.shownHard); });
 
         // progress: a thin bar on the wooden lip under the picture, no numbers
         this.bar = mkNode('progress', parent, 10, 20);
@@ -111,7 +115,12 @@ export class Hud {
 
     /** Level button text; a negative level is the tutorial. */
     setLevel(i: number, hard: boolean) {
-        this.levelLabel.string = i < 0 ? 'Hướng dẫn' : hard ? `Màn ${i + 1} · Khó` : `Màn ${i + 1}`;
+        this.shownLevel = i; this.shownHard = hard;
+        const text = i < 0 ? L('Hướng dẫn', 'Tutorial') : hard ? L(`Màn ${i + 1} · Khó`, `Level ${i + 1} · Hard`) : L(`Màn ${i + 1}`, `Level ${i + 1}`);
+        const size = text.length > 13 ? 22 : 26;                       // 'Level 100 · Hard' must fit the button
+        this.levelLabel.string = text;
+        this.levelLabel.fontSize = size;
+        this.levelLabel.lineHeight = Math.round(size * 1.3);
         this.levelLabel.color = hex(hard ? COLOR.hardText : COLOR.gold);
     }
 

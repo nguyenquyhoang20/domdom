@@ -1,4 +1,5 @@
-// Đom Đóm – balance bots.
+// Đom Đóm – balance bots for the browser console (to check the game as it runs in the browser).
+// For tuning all 100 levels use tools/level-bot.js instead: same bots, run with Node on every CPU core, much faster.
 // Bots play the REAL game rules (core/GameModel.ts) thousands of times, with no graphics and simulated time,
 // to measure win rates. They use their own silent copy of the rules, so the game on screen is not touched.
 //
@@ -24,14 +25,8 @@
         moi: { rand: 0.3, pairs: false, wait: false, every: 7 },     // new / casual player
     };
 
-    // Target win rate of the average player for level i (0-based) – keep in sync with data/Difficulty.ts.
-    function target(i) {
-        if (i < 3) return 100;
-        const t = Math.min(1, (i - 3) / 27);
-        if (i % 5 === 4) return Math.round(80 - 15 * t);
-        if (i % 5 === 0) return 96;
-        return Math.round(97 - 12 * t);
-    }
+    // Target win rate of the average player for level i (0-based), from data/Difficulty.ts.
+    function target(i) { return Model.targetWinRate(i); }
 
     function choose(prof) {
         const pick = [];
@@ -63,7 +58,7 @@
         if (!knobs) return d;
         d.noise = knobs.noise;
         d.pads = knobs.pads;
-        d.jars = Math.min(56, Math.round(Math.round(Model.level(i).jars * (1 + Math.min(i, 30) * 0.01)) * knobs.jm));
+        d.jars = Model.jarCount(i, Model.level(i).jars, knobs.jm);
         return d;
     }
 

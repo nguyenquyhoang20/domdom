@@ -23,6 +23,9 @@ export class PictureView {
     private shown: number[] = [];           // state each bead was last drawn in (-1 = not yet)
     private lit: boolean[] = [];            // a firefly has landed on the dot
     private dot = 1;                        // size of one dot's square
+    private rowLeft: number[] = [];         // dots of each row without a landed firefly
+    /** Called when the last dot of picture row y gets its firefly. */
+    onRowLit: ((y: number) => void) | null = null;
     private dirty = true;
 
     constructor(parent: Node, private readonly layout: Layout, private readonly model: GameModel) {
@@ -53,20 +56,41 @@ export class PictureView {
         this.beads = [];
         this.shown = [];
         this.lit = [];
+        this.rowLeft = new Array(m.H).fill(0);
         const c = this.dot;
         for (const p of m.px) {
             const pos = this.local(p);
             this.beads.push(spr(this.dotLayer, 'dot', c * 0.42, c * 0.42, pos.x, pos.y));
             this.shown.push(-1);
             this.lit.push(false);
+            this.rowLeft[p.y]++;
         }
         this.dirty = true;
     }
 
     /** A firefly landed on dot p. */
     light(p: Px) {
-        this.lit[p.y * this.model.W + p.x] = true;
+        const i = p.y * this.model.W + p.x;
+        if (this.lit[i]) return;
+        this.lit[i] = true;
         this.dirty = true;
+        if (--this.rowLeft[p.y] === 0 && this.onRowLit) this.onRowLit(p.y);
+    }
+
+    /** Size of one dot on screen. */
+    get dotSize(): number { return this.dot; }
+
+    /** The finished picture: a wave of light runs over every bead, from the bottom-left corner to the top-right. */
+    celebrate() {
+        const m = this.model, step = 0.9 / Math.max(1, m.W + m.H - 2);
+        m.px.forEach((p, i) => {
+            const b = this.beads[i];
+            if (!b || !b.node.isValid) return;
+            tween(b.node).delay((p.x + m.H - 1 - p.y) * step)
+                .to(0.12, { scale: new Vec3(1.6, 1.6, 1) }, { easing: 'sineOut' })
+                .to(0.24, { scale: new Vec3(1, 1, 1) }, { easing: 'sineIn' })
+                .start();
+        });
     }
 
     /** The awake rows may have moved. */

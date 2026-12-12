@@ -1,4 +1,6 @@
 import { sys } from 'cc';
+import { LEVEL_COUNT } from '../data/Levels';
+import { Lang, deviceLang, setLang } from './I18n';
 
 // Coins, stars, unlocked level, the daily-reward streak and the player's settings, stored on the device.
 
@@ -8,6 +10,7 @@ const KEY = 'domdom.save.v1';
 export interface Settings {
     sound: boolean;
     music: boolean;
+    lang: Lang;
 }
 
 export interface SaveData {
@@ -48,7 +51,13 @@ export class Save {
         } as SaveData;
         if (!this.d.seen) this.d.seen = {};
         const set: Partial<Settings> = this.d.settings || {};
-        this.d.settings = { sound: set.sound !== false, music: set.music !== false };
+        this.d.settings = {
+            sound: set.sound !== false, music: set.music !== false,
+            // players from before the language setting keep Vietnamese; new players get the device's language
+            lang: set.lang === 'vi' || set.lang === 'en' ? set.lang : loaded ? 'vi' : deviceLang(),
+        };
+        setLang(this.d.settings.lang);
+        this.d.unlocked = Math.min(this.d.unlocked, LEVEL_COUNT - 1);
         // players from before the tutorial existed have already learnt the game
         if (loaded && (this.d.unlocked > 0 || this.totalStars() > 0)) this.d.seen.tutorial = true;
         this.persist();
@@ -56,7 +65,10 @@ export class Save {
 
     hasSeen(tip: string): boolean { return !!this.d.seen[tip]; }
 
-    setSetting(key: keyof Settings, on: boolean) { this.d.settings[key] = on; this.persist(); }
+    setSetting(key: 'sound' | 'music', on: boolean) { this.d.settings[key] = on; this.persist(); }
+
+    /** Switches the game's language and remembers it. */
+    chooseLang(l: Lang) { this.d.settings.lang = l; this.persist(); setLang(l); }
 
     /** True only the first time it is called for this tip. */
     firstTime(tip: string): boolean {
@@ -98,7 +110,7 @@ export class Save {
         const prev = this.starsOf(level);
         let earned = prev === 0 ? 20 + firstBonus : 5;
         if (stars > prev) { earned += (stars - prev) * 10; this.d.stars[level] = stars; }
-        this.d.unlocked = Math.max(this.d.unlocked, level + 1);
+        this.d.unlocked = Math.min(LEVEL_COUNT - 1, Math.max(this.d.unlocked, level + 1));
         this.d.coins += earned;
         this.persist(); this.emit();
         return { earned };

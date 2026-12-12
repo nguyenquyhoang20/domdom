@@ -56,7 +56,15 @@
   </style>
 </head>
 <body>
-  <div id="boot"><img src="icons/icon-192.png" alt=""><p>Đang tải…</p></div>
+  <div id="boot"><img src="icons/icon-192.png" alt=""><p id="boot-text">Đang tải…</p></div>
+  <script>
+    // loading text in the player's language (same rule as services/I18n.ts and Save.ts)
+    try {
+      var s = JSON.parse(localStorage.getItem('domdom.save.v1') || 'null');
+      var lang = s && s.settings && s.settings.lang ? s.settings.lang : s ? 'vi' : ((navigator.language || '').toLowerCase().indexOf('vi') === 0 ? 'vi' : 'en');
+      if (lang === 'en') document.getElementById('boot-text').textContent = 'Loading…';
+    } catch (e) { }
+  </script>
   <div id="GameDiv" cc_exact_fit_screen="true">
       <div id="Cocos3dGameContainer">
         <canvas id="GameCanvas" oncontextmenu="event.preventDefault()" tabindex="99"></canvas>

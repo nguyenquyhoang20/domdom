@@ -19,10 +19,13 @@ assets/scripts/
 │  ├─ GameModel.ts       tạo màn, chạm lọ, đom đóm bay, Đom Đóm Chúa, thắng/thua
 │  └─ Types.ts           kiểu dữ liệu: điểm tranh, lọ, bệ, trạng thái
 ├─ data/
-│  ├─ Levels.ts          các bức tranh (mỗi ký tự = 1 điểm sáng)
+│  ├─ Levels.ts          danh sách 100 màn: 4 tranh vẽ tay (mỗi ký tự = 1 điểm sáng) + 96 tranh vẽ bằng code
+│  ├─ Pictures.ts        48 chủ đề tranh vẽ bằng code, mỗi chủ đề có bản đơn giản và bản "cảnh" chi tiết
+│  ├─ PixelArt.ts        bút vẽ tranh điểm: hình tròn, đa giác, đường, ngôi sao, sóng…
 │  └─ Difficulty.ts      bảng độ khó từng màn
 ├─ services/
-│  ├─ Save.ts            lưu xu, sao, màn đã mở, chuỗi quà ngày, cài đặt âm thanh (trên máy)
+│  ├─ Save.ts            lưu xu, sao, màn đã mở, chuỗi quà ngày, cài đặt âm thanh và ngôn ngữ (trên máy)
+│  ├─ I18n.ts            Tiếng Việt / English: mọi chữ trên màn hình viết dạng L('tiếng Việt', 'English')
 │  ├─ Sound.ts           âm thanh + nhạc nền tạo bằng Web Audio (không cần file âm thanh)
 │  └─ Platform.ts        nút Back của Android (bản app và bản web), thoát game, mở trang bảo mật
 └─ view/                 phần vẽ
@@ -37,6 +40,8 @@ assets/scripts/
    ├─ BoardView.ts       tủ lọ
    ├─ PadsView.ts        bệ thả
    ├─ Effects.ts         đom đóm bay, vòng sáng, chữ bay, màn gọi Chúa
+   ├─ Juice.ts           hiệu ứng thêm: vệt sáng khi xong một hàng, chữ khen combo, sóng xung kích + rung khi gọi Chúa
+   ├─ Fireworks.ts       pháo sáng khi qua màn
    ├─ Hud.ts             hàng đầu (Màn N, ↻, xu), nút Gợi ý, vòng Chúa, thanh tiến độ
    ├─ Toast.ts           thông báo ngắn, có hàng chờ
    ├─ ModalLayer.ts      khung popup, xếp chồng được, biết xử lý nút Back
@@ -48,7 +53,14 @@ assets/scripts/
 - Muốn đổi một con số (giá, thời gian, cỡ, màu), sửa trong `config/GameConfig.ts`. Các con số của HUD (độ mờ, thời gian đứng yên, cỡ chữ…) nằm trong mục `HUD` của file này.
 - Muốn đổi độ khó từng màn, sửa trong `data/Difficulty.ts`.
 
-**Thêm tranh mới:** thêm một phần tử vào `LEVELS` trong `data/Levels.ts`, gồm tên, bảng màu `pal` và các dòng `art`.
+**Màn chơi và tranh:** game có 100 màn, chia 10 chặng, mỗi chặng 10 màn.
+- Màn 1–4 là 4 tranh vẽ tay trong `HAND_DRAWN` (`data/Levels.ts`).
+- Màn 5–52: 48 chủ đề ở bản đơn giản. Màn 53–100: cùng 48 chủ đề ở bản "cảnh" (thêm trăng, nước, cây…).
+- Mỗi chặng tranh to hơn và nhiều chi tiết hơn: từ 15×15 điểm (chặng 1) đến 28×28 điểm (chặng 10), xem `TIER_SIZE`.
+- Thêm hoặc sửa chủ đề trong `data/Pictures.ts` (hàm `draw` vẽ bằng `Pix` trong `PixelArt.ts`, toạ độ từ 0 đến 1). Thứ tự màn nằm ở `PLAIN_ORDER` và `SCENE_ORDER`. Sửa tranh xong thì chạy lại bot cân bằng (mục bên dưới).
+- Tên màn có 2 thứ tiếng: `name` (tiếng Việt) và `en` (tiếng Anh).
+
+**Ngôn ngữ:** người chơi đổi Tiếng Việt / English trong Cài đặt. Người chơi mới được chọn sẵn theo ngôn ngữ của máy. Chữ mới trên màn hình viết dạng `L('Chơi lại', 'Replay')` (import `L` từ `services/I18n.ts`).
 
 Code nháp cũ trong `cocos-src/assets` đã lỗi thời, đừng sửa ở đó.
 
@@ -108,19 +120,19 @@ Project thật dùng ảnh thay cho hình vẽ bằng code:
 
 - **Đom Đóm Chúa:** 3 lọ cùng màu trên bệ hợp lại, thắp ngay mọi điểm của chúng và giải phóng bệ. Chúa phải được **nạp**: vòng vương miện bên phải tranh (phía dưới) đầy dần khi đom đóm thắp tranh. Nếu Chúa lúc nào cũng dùng được thì game gần như không thể thua.
 - **Màn khó:** màn 5, 10, 15… có vòng đỏ và nhãn "KHÓ" trên bản đồ, thắng lần đầu được thêm 20 xu. Màn ngay sau màn khó dễ thở hơn.
-- **Bảng `TUNED` trong `Difficulty.ts`:** ghi cho từng màn 1–40 ba thông số. Màn sau 40 lặp lại màn 21–40.
+- **Bảng `TUNED` trong `Difficulty.ts`:** ghi cho từng màn 1–100 ba thông số.
   - **độ xáo:** lọ cần dùng có thể bị vùi xa đến đâu.
   - **số bệ.**
   - **hệ số cỡ lọ:** số lớn hơn nghĩa là lọ nhỏ hơn và nhiều lọ hơn.
-- **Cách tìm ra bảng:** bot chơi thật hàng nghìn ván, dò thông số để "người chơi thường" (15% chạm bừa) thắng:
-  - Màn 1–3: khoảng 100%.
-  - Màn thường: 97% giảm dần còn 85%.
-  - Màn khó: 80% giảm dần còn 65%.
-- **Đo lại sau khi thêm hoặc sửa tranh:**
-  1. Mở game trong Chrome, ví dụ bằng Preview.
-  2. Bấm F12, vào Console, dán toàn bộ file `tools/balance-bot.js`.
-  3. Chạy `BALANCE.report([0,1,2,3,4], 30)` để xem tỉ lệ thắng, hoặc `BALANCE.calibrate(12, 30)` để lấy dòng thông số mới cho màn 13.
-  4. Chép kết quả vào bảng `TUNED` trong `data/Difficulty.ts`.
+- **Độ khó tăng theo chặng:** cứ qua 10 màn, khả năng thua của "người chơi thường" (15% chạm bừa) tăng 1,5 lần (`targetWinRate` trong `Difficulty.ts`):
+  - Màn 1–3: 100% thắng.
+  - Chặng 1 thua khoảng 1%, chặng 2 khoảng 2%, rồi 3%, 4%, 6%, 9%, 13%, 20%, 30%, đến chặng 10 thua khoảng 45%.
+  - Màn khó (5, 10, 15…) khó hơn thêm 15 điểm; màn ngay sau nó dễ thở hơn.
+  - Không nhân 1,5 lần thẳng vào số lọ hay độ xáo, vì 1,5^10 ≈ 58 lần sẽ không ai chơi nổi.
+- **Đo lại sau khi thêm hoặc sửa tranh** (cần Node.js):
+  - `node tools/level-bot.js report 1 100`: tỉ lệ thắng từng màn của 3 kiểu người chơi.
+  - `node tools/level-bot.js calibrate 1 100 150`: dò lại thông số cho cả 100 màn (khoảng 40 giây), in ra bảng để chép vào `TUNED` trong `data/Difficulty.ts`.
+  - `tools/balance-bot.js` là bản chạy trong Console của Chrome (F12), dùng khi muốn đo ngay trên game đang mở.
 
   Bot chạy trên một bản luật chơi riêng (`core/GameModel.ts`), không vẽ gì và không đụng vào ván đang chơi. Nhờ vậy nó rất nhanh, khoảng 300 ván mỗi giây, nên có thể dùng 200–300 ván mỗi màn để kết quả ít dao động.
 

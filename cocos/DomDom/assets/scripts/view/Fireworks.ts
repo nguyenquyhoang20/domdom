@@ -4,6 +4,7 @@ import { sound } from '../services/Sound';
 import { spr } from './Art';
 import { Layout } from './Layout';
 import { hex, mkNode } from './Widgets';
+import { reducedMotion } from './Juice';
 
 // Fireworks when a level is won. Rockets climb from the bottom of the screen with a glowing trail and burst over the
 // finished picture; a few more burst above the win popup (more stars, more bursts; 3 stars end with a big golden
@@ -58,13 +59,6 @@ function lighten(cols: string[]): string[] {
     return out.length ? out : [GOLD, '#ff9f43', '#9fd4ff'];
 }
 
-function reducedMotion(): boolean {
-    try {
-        return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch (e) {
-        return false;
-    }
-}
 
 export class Fireworks {
     private readonly root: Node;

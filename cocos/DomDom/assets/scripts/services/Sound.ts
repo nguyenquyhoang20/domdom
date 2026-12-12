@@ -15,6 +15,7 @@ const CHORDS: Array<{ notes: number[]; bass: number }> = [
 ];
 const BELLS = [440, 523.3, 587.3, 659.3, 784, 880];              // A minor pentatonic, for the music's chimes
 const SPARKS = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093];     // C major pentatonic, high: a firefly lands
+const CHIME = [784, 880, 1046.5, 1174.7, 1318.5, 1568, 1760, 2093];   // a row lit: climbs while the rows keep coming
 
 interface ToneOpts { type?: OscillatorType; vol?: number; attack?: number; slideTo?: number; delay?: number; music?: boolean; }
 
@@ -27,6 +28,8 @@ class SoundSystem {
     private bar = 0;
     private lastSpark = 0;
     private lastLaunch = 0;
+    private lastRow = 0;
+    private lastTick = 0;
     private lastPop = 0;
     private noiseBuf: AudioBuffer | null = null;
     private started = false;
@@ -117,6 +120,44 @@ class SoundSystem {
         for (let i = 0; i < n; i++) {
             this.noise(0.035, { vol: 0.04, freq: 3500 + Math.random() * 3500, q: 3, delay: 0.15 + Math.random() * (big ? 0.9 : 0.5) });
         }
+    }
+
+    /** A picture row is fully lit: a chime that climbs the scale while rows keep completing quickly (step 0, 1, 2…). */
+    rowDone(step: number) {
+        const c = this.ctx;
+        if (!c || c.currentTime - this.lastRow < 0.06) return;
+        this.lastRow = c.currentTime;
+        const f = CHIME[Math.min(step, CHIME.length - 1)];
+        this.tone(f, 0.4, { type: 'triangle', vol: 0.08 });
+        this.tone(f * 2, 0.25, { vol: 0.035, delay: 0.04 });
+    }
+
+    /** A praise word for a combo (level 0..4): a quick bright run, longer for higher levels. */
+    praise(level: number) {
+        const notes = [784, 987.8, 1174.7, 1568, 1975.5, 2349.3].slice(0, 3 + Math.min(level, 3));
+        notes.forEach((f, i) => this.tone(f, 0.3, { type: 'triangle', vol: 0.09, delay: i * 0.05 }));
+        this.tone(notes[notes.length - 1] * 1.5, 0.6, { vol: 0.04, delay: notes.length * 0.05, attack: 0.02 });
+    }
+
+    /** The King's swarm bursts: a deep whoosh. */
+    whoosh() {
+        this.noise(0.5, { vol: 0.16, freq: 700, q: 0.6, type: 'lowpass' });
+        this.tone(110, 0.4, { type: 'triangle', vol: 0.12, slideTo: 40 });
+    }
+
+    /** A star of the win popup lands (i = 0, 1, 2). */
+    star(i: number) {
+        const f = [1046.5, 1318.5, 1568][Math.min(i, 2)];
+        this.tone(f, 0.45, { type: 'triangle', vol: 0.12 });
+        this.tone(f * 2, 0.3, { vol: 0.04, delay: 0.05 });
+    }
+
+    /** The coin counter of the win popup ticks up (at most one tick every 0.05 s). */
+    tick() {
+        const c = this.ctx;
+        if (!c || c.currentTime - this.lastTick < 0.05) return;
+        this.lastTick = c.currentTime;
+        this.tone(2200, 0.04, { type: 'square', vol: 0.02 });
     }
 
     /** Coins received. */

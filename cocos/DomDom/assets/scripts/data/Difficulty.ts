@@ -10,14 +10,16 @@
 //  - kingStart  : how full the King meter is when the level starts (0..1).
 //  - hidden/vines : covered "?" jars and vine-locked jars, mostly flavour and a little pressure.
 //
-// Shape: a slow ramp, a "Màn khó" spike every 5th level (Màn 5, 10, 15…), then an easier breather level.
+// 100 levels in tiers of 10. Every tier makes losing 1.5 times as likely for an average player (15% careless
+// taps): 1.2% in Màn 1-10, 1.8%, 2.6%, 4%, 6% … up to 45% in Màn 91-100. The pictures also grow every tier
+// (Levels.ts), so the later levels are longer and busier as well as harder to win.
+// Every 5th level (Màn 5, 10, 15…) is a "Màn khó" 15 points harder; the level after it is a breather.
 //
-// The TUNED table was found by bots (tools/balance-bot.js): for every level they searched the noise
-// (then fewer pads, then smaller jars when noise alone was not enough) that makes an average player
-// (15% careless taps) win about:  Màn 1-3: 100%,  normal levels 97% falling to 85% by Màn 31,
-// breather levels 96%,  hard levels 80% falling to 65%.
-// Pictures differ a lot ("Đèn lồng" is small and easy, "Nhà trong đêm" is hard), which is why this is a
-// table and not a formula. Re-run the bots after adding or changing pictures in Levels.ts.
+// The TUNED table was found by bots (tools/level-bot.js): for every level they searched the noise (then fewer
+// pads, then smaller jars; or bigger jars for pictures too hard even with the board in order) that makes the
+// average player win targetWinRate(level) of the time. Re-run the bots after changing pictures in Levels.ts.
+
+import { LevelDef } from './Levels';
 
 export interface Difficulty {
     jars: number;
@@ -35,20 +37,32 @@ export function isHard(level: number): boolean {
     return level % 5 === 4;
 }
 
-/**
- * [noise, free pads, jar-count multiplier] for Màn 1..40. Later levels repeat Màn 21..40.
- * Màn 5 ("Đèn lồng", a small 14-row picture): noise is already saturated, so it takes 4 pads; with 5 pads it
- * was won 96% of the time. 4 pads (2026-12-11): average 77%, expert 94%, new player 55%.
- */
+/** How often (in %) an average player should win level i: the chance to lose grows 1.5 times every 10 levels. */
+export function targetWinRate(level: number): number {
+    if (level < 3) return 100;
+    const loss = (45 / Math.pow(1.5, 9)) * Math.pow(1.5, Math.floor(level / 10));
+    if (isHard(level)) return Math.round(Math.max(40, 100 - loss - 15));
+    if (level % 5 === 0) return Math.round(100 - loss * 0.6);
+    return Math.round(100 - loss);
+}
+
+/** Jars a level's picture is cut into: the picture's own count, a little more on later levels, times jarMul. */
+export function jarCount(level: number, artJars: number, jarMul: number): number {
+    return Math.min(56, Math.round(Math.round(artJars * (1 + Math.min(level, 30) * 0.01)) * jarMul));
+}
+
+/** [noise, free pads, jar-count multiplier] for Màn 1..100, found by tools/level-bot.js. */
 const TUNED: Array<[number, number, number]> = [
-    [2, 7, 1], [2, 7, 1], [2, 7, 1], [9, 7, 1], [28, 4, 1.4],            // Màn 1-5
-    [15, 7, 1], [11, 7, 1], [10, 7, 1], [27, 7, 1], [12, 5, 1.4],        // Màn 6-10
-    [11, 7, 1], [8, 7, 1], [25, 7, 1], [17, 7, 1], [13, 6, 1],           // Màn 11-15
-    [7, 7, 1], [27, 7, 1], [13, 7, 1], [13, 7, 1], [12, 6, 1],           // Màn 16-20
-    [30, 7, 1], [14, 7, 1], [13, 7, 1], [10, 7, 1], [30, 5, 1.4],        // Màn 21-25
-    [10, 7, 1], [13, 7, 1], [10, 7, 1], [29, 6, 1.4], [16, 5, 1],        // Màn 26-30
-    [10, 7, 1], [11, 7, 1], [26, 6, 1.4], [13, 7, 1], [12, 6, 1],        // Màn 31-35
-    [9, 7, 1], [26, 6, 1.4], [16, 7, 1], [12, 7, 1], [11, 6, 1],         // Màn 36-40
+    [2, 7, 1], [2, 7, 1], [2, 7, 1], [7, 7, 1], [21, 6, 1], [30, 7, 1], [9, 7, 1], [9, 7, 1], [9, 7, 1], [13, 7, 1],
+    [6, 7, 1], [7, 7, 1], [9, 7, 1], [13, 7, 1], [12, 7, 1], [12, 7, 1], [9, 7, 1], [9, 7, 1], [4, 7, 1], [10, 7, 1],
+    [6, 7, 1], [6, 7, 1], [8, 7, 1], [7, 7, 1], [30, 6, 1], [6, 7, 1], [7, 7, 1], [6, 7, 1], [7, 7, 1], [9, 7, 1],
+    [9, 7, 1], [20, 7, 1], [6, 7, 1], [8, 7, 1], [13, 7, 1], [6, 7, 1], [8, 7, 1], [5, 7, 1], [9, 7, 1], [13, 7, 1],
+    [5, 7, 1], [6, 7, 1], [6, 7, 1], [7, 7, 1], [13, 7, 1], [30, 7, 1], [2, 7, 1], [9, 7, 1], [11, 7, 1], [9, 7, 1],
+    [10, 7, 1], [6, 7, 1], [10, 7, 1], [6, 7, 0.75], [8, 7, 1], [7, 7, 1], [6, 7, 1], [9, 7, 1], [6, 7, 0.75], [13, 7, 1],
+    [9, 7, 1], [2, 7, 0.6], [12, 7, 1], [9, 7, 1], [11, 7, 1], [6, 7, 1], [10, 7, 1], [8, 7, 1], [7, 7, 1], [9, 7, 1],
+    [7, 7, 1], [3, 7, 1], [6, 7, 1], [6, 7, 1], [9, 7, 1], [4, 7, 0.75], [8, 7, 1], [6, 7, 1], [6, 7, 1], [4, 7, 0.6],
+    [8, 7, 1], [10, 7, 1], [10, 7, 1], [11, 7, 1], [9, 7, 1], [3, 7, 1], [10, 7, 1], [8, 7, 1], [11, 7, 1], [4, 7, 1],
+    [6, 7, 1], [8, 7, 1], [15, 7, 1], [16, 7, 1], [9, 7, 1], [6, 7, 1], [9, 7, 1], [13, 7, 1], [9, 7, 1], [9, 7, 1],
 ];
 
 /**
@@ -59,20 +73,18 @@ export function tutorialDifficulty(artJars: number): Difficulty {
     return { jars: artJars, noise: 0, pads: 5, hidden: 0, vines: 0, kingCharge: 999, kingStart: 0, hard: false };
 }
 
-export function difficultyFor(level: number, artJars: number): Difficulty {
-    // the table period (20) is a multiple of both the picture cycle (4) and the hard-level cycle (5)
-    const j = level < TUNED.length ? level : 20 + (level % 20);
-    const [noise, pads, jarMul] = TUNED[j];
-    const p = Math.min(j, 30);
+export function difficultyFor(level: number, lv: LevelDef): Difficulty {
+    const [noise, pads, jarMul] = TUNED[Math.min(level, TUNED.length - 1)];
     const hard = isHard(level);
+    const dots = lv.art.length * Math.max(...lv.art.map(r => r.length));
     return {
-        jars: Math.min(56, Math.round(Math.round(artJars * (1 + p * 0.01)) * jarMul)),
+        jars: jarCount(level, lv.jars, jarMul),
         noise,
         pads,
-        hidden: j < 2 ? 0 : Math.min(0.35, 0.1 + p * 0.008),
-        vines: j < 2 ? 0 : Math.min(8, 1 + Math.floor(p / 4)),
-        kingCharge: Math.round(40 + p * 2 + (hard ? 20 : 0)),
-        kingStart: j < 3 ? 1 : 0.5,
+        hidden: level < 2 ? 0 : Math.min(0.4, 0.1 + level * 0.003),
+        vines: level < 2 ? 0 : Math.min(10, 1 + Math.floor(level / 6)),
+        kingCharge: Math.round(dots * Math.min(0.4, 0.2 + level * 0.002)) + (hard ? 15 : 0),
+        kingStart: level < 3 ? 1 : 0.5,
         hard,
     };
 }

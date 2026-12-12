@@ -1,5 +1,6 @@
 import { GameModel } from '../core/GameModel';
 import { Coach, CoachStep, Rect } from './Coach';
+import { L } from '../services/I18n';
 
 /** What the tutorial needs from the game (FireflyGame). */
 export interface TutorialHost {
@@ -18,7 +19,9 @@ export interface TutorialHost {
 }
 
 /** Names of the tutorial picture's colours, as the bubbles say them. */
-const COLOR_NAME: { [c: string]: string } = { y: 'vàng', '.': 'xanh', w: 'trắng', k: 'nâu' };
+const COLOR_VI: { [c: string]: string } = { y: 'vàng', '.': 'xanh', w: 'trắng', k: 'nâu' };
+const COLOR_EN: { [c: string]: string } = { y: 'yellow', '.': 'blue', w: 'white', k: 'brown' };
+const colorName = (c: string) => L(COLOR_VI[c] || '', COLOR_EN[c] || '');
 
 /**
  * The guided first level (level TUTORIAL_LEVEL, data/Levels.ts): a few coach marks that make the player tap the
@@ -70,7 +73,7 @@ export class Tutorial {
     // ---------------------------------------------------------------- steps
     private intro() {
         this.show({
-            text: 'Chào mừng đến với Đom Đóm!\nHãy thắp sáng bức tranh đêm\nbằng những lọ đom đóm.',
+            text: L('Chào mừng đến với Đom Đóm!\nHãy thắp sáng bức tranh đêm\nbằng những lọ đom đóm.', 'Welcome to Đom Đóm!\nLight up the night picture\nwith jars of fireflies.'),
             hole: null, tapHint: true, onTap: () => this.tapJar('y', () => this.explainPicture()),
         });
     }
@@ -80,7 +83,7 @@ export class Tutorial {
         const k = this.jarOf(c);
         if (k < 0) { this.freePlay(); return; }
         this.show({
-            text: text || `Chạm vào lọ đom đóm ${COLOR_NAME[c] || ''}.`,
+            text: text || L(`Chạm vào lọ đom đóm ${colorName(c)}.`, `Tap the ${colorName(c)} firefly jar.`),
             hole: this.host.cellRect(k), hand: true,
             onHole: () => { this.host.pick(k); this.coach.hide(); this.after(wait, next); },
         });
@@ -88,16 +91,16 @@ export class Tutorial {
 
     private explainPicture() {
         this.show({
-            text: 'Đom đóm bay lên, thắp các điểm\ncùng màu ở 2 hàng đang sáng\n(dưới cùng của bức tranh).',
+            text: L('Đom đóm bay lên, thắp các điểm\ncùng màu ở 2 hàng đang sáng\n(dưới cùng của bức tranh).', 'The fireflies fly up and light\ndots of their colour in the 2\nglowing rows (the bottom of the picture).'),
             hole: this.host.pictureRect(), tapHint: true, run: true,
-            onTap: () => this.tapJar('.', () => this.explainPads(), 'Nền trời cũng là một màu.\nChạm lọ xanh này.', 0.15),
+            onTap: () => this.tapJar('.', () => this.explainPads(), L('Nền trời cũng là một màu.\nChạm lọ xanh này.', 'The sky is a colour too.\nTap this blue jar.'), 0.15),
         });
     }
 
     /** Shown while the blue jar still stands on its pad (the game waits), then its fireflies fly out. */
     private explainPads() {
         this.show({
-            text: 'Lọ đã chọn đứng trên bệ đến khi\nhết đom đóm. Bệ đầy mà không còn\nđiểm nào để thắp là thua!',
+            text: L('Lọ đã chọn đứng trên bệ đến khi\nhết đom đóm. Bệ đầy mà không còn\nđiểm nào để thắp là thua!', 'A tapped jar waits on a pad until\nits fireflies are gone. Pads full and\nnothing left to light: you lose!'),
             hole: this.host.padsRect(), tapHint: true,
             onTap: () => { this.coach.hide(); this.running = false; this.after(1.1, () => this.kingMeter()); },
         });
@@ -106,7 +109,7 @@ export class Tutorial {
     private kingMeter() {
         this.host.chargeKing();
         this.show({
-            text: 'Vương miện đã sáng:\nĐom Đóm Chúa sẵn sàng!',
+            text: L('Vương miện đã sáng:\nĐom Đóm Chúa sẵn sàng!', 'The crown is lit:\nthe Firefly King is ready!'),
             hole: this.host.meterRect(), tapHint: true, onTap: () => this.kingJar(0),
         });
     }
@@ -115,11 +118,11 @@ export class Tutorial {
     private kingJar(n: number) {
         const c = this.kingColor(), k = c ? this.jarOf(c) : -1;
         if (k < 0) { this.freePlay(); return; }
-        const name = COLOR_NAME[c!] || '';
+        const name = colorName(c!);
         const text = [
-            `3 lọ cùng màu trên bệ gọi\nĐom Đóm Chúa. Chạm lọ ${name}.`,
-            `Thêm một lọ ${name} nữa.`,
-            `Lọ ${name} thứ ba: gọi Chúa!`,
+            L(`3 lọ cùng màu trên bệ gọi\nĐom Đóm Chúa. Chạm lọ ${name}.`, `3 jars of one colour on the pads\ncall the Firefly King. Tap a ${name} jar.`),
+            L(`Thêm một lọ ${name} nữa.`, `One more ${name} jar.`),
+            L(`Lọ ${name} thứ ba: gọi Chúa!`, `The third ${name} jar: call the King!`),
         ][n];
         this.show({
             text, hole: this.host.cellRect(k), hand: true,
@@ -135,14 +138,14 @@ export class Tutorial {
     private kingDone() {
         this.guided = true;
         this.show({
-            text: 'Tuyệt! Chúa thắp mọi điểm cùng\nmàu ở khắp bức tranh và\ngiải phóng bệ.',
+            text: L('Tuyệt! Chúa thắp mọi điểm cùng\nmàu ở khắp bức tranh và\ngiải phóng bệ.', 'Great! The King lights every dot\nof its colour all over the picture\nand frees the pads.'),
             hole: this.host.pictureRect(), tapHint: true, run: true, onTap: () => this.freePlay(),
         });
     }
 
     private freePlay() {
         this.show({
-            text: 'Giờ hãy tự thắp nốt bức tranh!\nLọ tối nằm sâu trong tủ:\nlấy lọ phía trước để với tới.',
+            text: L('Giờ hãy tự thắp nốt bức tranh!\nLọ tối nằm sâu trong tủ:\nlấy lọ phía trước để với tới.', 'Now finish the picture yourself!\nDark jars sit deep in the cabinet:\ntake the jars in front to reach them.'),
             hole: null, tapHint: true, onTap: () => { this.coach.hide(); this.running = false; },
         });
     }

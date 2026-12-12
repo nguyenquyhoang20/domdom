@@ -2,6 +2,7 @@ import { Node, UIOpacity, UITransform, Vec3, tween } from 'cc';
 import { DESIGN_H, DESIGN_W, HUD } from '../config/GameConfig';
 import { spr } from './Art';
 import { clearChildren, destroyDeep, hex, makeJar, makeKing, mixHex, mkLabel, mkNode, shadowed } from './Widgets';
+import { L } from '../services/I18n';
 
 /** A jar that fuses into a King: where it stands, its fireflies and its drawn size. */
 export interface KingSource { pos: Vec3; n: number; size: number; }
@@ -82,7 +83,7 @@ export class Effects {
      * all have landed. alive() = false stops the show (a new level started).
      */
     king(col: string, total: number, sources: KingSource[], targets: Vec3[], padsY: number,
-         alive: () => boolean, onLand: (j: number) => void, onDone: () => void) {
+         alive: () => boolean, onLand: (j: number) => void, onDone: () => void, onBurst?: (at: Vec3) => void) {
         // 1. the jars fly together
         const padXs = sources.length > 1 ? sources.slice(0, -1).map(s => s.pos.x) : [sources[0].pos.x];
         const meet = new Vec3(padXs.reduce((a, x) => a + x, 0) / padXs.length, padsY + 40, 0);
@@ -108,7 +109,7 @@ export class Effects {
             .delay(0.38)
             .call(() => {
                 this.ring(meet, col, 70);
-                this.floatText(`Đom Đóm Chúa  x${total}`, new Vec3(meet.x, meet.y + 90, 0));
+                this.floatText(L(`Đom Đóm Chúa  x${total}`, `Firefly King  x${total}`), new Vec3(meet.x, meet.y + 90, 0));
             })
             .to(0.18, { scale: new Vec3(1.35, 1.35, 1) }, { easing: 'backOut' })
             .to(0.12, { scale: new Vec3(1, 1, 1) })
@@ -117,6 +118,7 @@ export class Effects {
             .call(() => {
                 if (!alive()) return;
                 this.ring(end, col, 130);
+                if (onBurst) onBurst(end);
                 if (!targets.length) { onDone(); return; }
                 targets.forEach((to, j) => this.flyDot(end, to, col, Math.min(0.3, j * 0.012), 0.32, 10, () => {
                     if (!alive()) return;

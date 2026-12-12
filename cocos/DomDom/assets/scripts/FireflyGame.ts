@@ -12,6 +12,7 @@ import { BoardView } from './view/BoardView';
 import { Coach, Rect } from './view/Coach';
 import { Effects, KingSource } from './view/Effects';
 import { Fireworks } from './view/Fireworks';
+import { Juice, reducedMotion } from './view/Juice';
 import { Emphasis, Hud } from './view/Hud';
 import { Layout } from './view/Layout';
 import { ModalLayer } from './view/ModalLayer';
@@ -22,6 +23,7 @@ import { TitleScreen } from './view/TitleScreen';
 import { Toaster, ToastZone } from './view/Toast';
 import { Tutorial, TutorialHost } from './view/Tutorial';
 import { mkNode } from './view/Widgets';
+import { L, onLangChange } from './services/I18n';
 
 const { ccclass } = _decorator;
 
@@ -46,6 +48,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     private pads!: PadsView;
     private fx!: Effects;
     private fireworks!: Fireworks;
+    private juice!: Juice;
     private hud!: Hud;
     private toaster!: Toaster;
     private modals!: ModalLayer;
@@ -63,6 +66,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     private lastWin: { stars: number; earned: number } | null = null;
 
     start() {
+        getSave();                                  // loads the save first: it sets the language
         this.setupView();
         loadArt(() => {
             if (typeof document !== 'undefined') document.getElementById('boot')?.remove();    // index.ejs loading screen
@@ -74,6 +78,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             this.node.on(Node.EventType.TOUCH_START, () => { this.idle = 0; }, this, true);   // touches on any button or jar
             input.on(Input.EventType.TOUCH_START, () => { this.idle = 0; });                 // touches on empty places
             listenBack(() => this.onBack());
+            onLangChange(() => this.title.refresh(this.playText()));
             sound.init();
             this.ready = true;
             // the level waits paused behind the title screen: the tutorial for a new player, else the newest level
@@ -91,6 +96,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         }
         this.picture.redraw();
         this.fireworks.update(dt);
+        this.juice.update(dt);
         this.hud.tick(dt);
         this.toaster.update(dt, blocked);
         this.updateEmphasis(blocked);
@@ -124,6 +130,8 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.pads = new PadsView(root, this.layout, this.model, () => { if (free()) this.buyPad(); });
         this.board = new BoardView(root, this.layout, this.model, k => { if (free()) this.pick(k); });
         this.fx = new Effects(root);
+        this.juice = new Juice(root, root);
+        this.picture.onRowLit = y => this.rowLit(y);
         const ui = mkNode('ui', root, DESIGN_W, DESIGN_H);
         this.toaster = new Toaster(ui, this.layout, () => this.toastZone(), () => this.hud.lowGap());
         this.modals = new ModalLayer(ui);
@@ -134,10 +142,14 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     }
 
     // ---------------------------------------------------------------- title screen, settings, tutorial
-    private showTitle() {
+    /** The big button on the title screen: 'Chơi ngay' for a new player, else the newest level. */
+    private playText(): string {
         const save = getSave();
-        const text = !save.hasSeen('tutorial') ? 'Chơi ngay' : `Chơi  ·  Màn ${save.d.unlocked + 1}`;
-        this.title.show(text, {
+        return !save.hasSeen('tutorial') ? L('Chơi ngay', 'Play now') : L(`Chơi  ·  Màn ${save.d.unlocked + 1}`, `Play  ·  Level ${save.d.unlocked + 1}`);
+    }
+
+    private showTitle() {
+        this.title.show(this.playText(), {
             play: () => this.closeTitle(),
             tutorial: () => { this.title.hide(true); this.startLevel(TUTORIAL_LEVEL, true); },
             settings: () => this.openSettings(),
@@ -197,6 +209,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.gen++;
         this.fx.clear();
         this.fireworks.clear();
+        this.juice.clear();
         this.kingAnims = 0;
         this.flying = 0;
         this.idle = 0;
@@ -223,13 +236,13 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         const m = this.model;
         // toast lines are kept short (≤ ~26 characters) so they fit the narrow lower half of the picture too
         if (m.hard) {
-            this.toaster.show(`MÀN KHÓ!  ·  ${m.name}\nThắng lần đầu: thêm ${HARD_BONUS} xu.`, 3, 'tip');
+            this.toaster.show(L(`MÀN KHÓ!  ·  ${m.name}\nThắng lần đầu: thêm ${HARD_BONUS} xu.`, `HARD LEVEL!  ·  ${m.nameEn}\nFirst win: ${HARD_BONUS} bonus coins.`), 3, 'tip');
         } else if (i === 0) {
-            this.toaster.show('Chạm lọ sáng ở hàng trên cùng.\nĐom đóm bay lên thắp các điểm\ncùng màu ở 2 hàng đang sáng.', 4.5, 'tip');
+            this.toaster.show(L('Chạm lọ sáng ở hàng trên cùng.\nĐom đóm bay lên thắp các điểm\ncùng màu ở 2 hàng đang sáng.', 'Tap a bright jar in the top row.\nIts fireflies light the dots of\ntheir colour in the 2 glowing rows.'), 4.5, 'tip');
         } else if (!getSave().hasSeen('king')) {
-            this.toaster.show(`${m.name}\nMẹo: khi vương miện sáng lên,\nđưa 3 lọ cùng màu lên bệ\nđể gọi Đom Đóm Chúa!`, 3.6, 'tip');
+            this.toaster.show(L(`${m.name}\nMẹo: khi vương miện sáng lên,\nđưa 3 lọ cùng màu lên bệ\nđể gọi Đom Đóm Chúa!`, `${m.nameEn}\nTip: when the crown lights up,\nput 3 jars of one colour on the pads\nto call the Firefly King!`), 3.6, 'tip');
         } else {
-            this.toaster.show(m.name, 1.4, 'tip');
+            this.toaster.show(L(m.name, m.nameEn), 1.4, 'tip');
         }
     }
 
@@ -259,6 +272,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             this.lastWin = { stars, earned };
             if (earned > 0) this.scheduleOnce(() => sound.coin(), WIN_POPUP_DELAY + 0.75);
         }
+        if (!reducedMotion()) this.picture.celebrate();
         this.fireworks.play({ colors: Object.keys(m.pal).map(c => m.pal[c]), stars: this.lastWin.stars, hard: m.hard });
         this.scheduleOnce(() => this.showWin(), WIN_POPUP_DELAY);                       // let the first fireworks burst first
     }
@@ -270,7 +284,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.screens.win(w.stars, w.earned, m.hard, {
             map: () => this.openMap(),
             replay: () => this.startLevel(m.levelIdx),
-            next: () => this.startLevel(m.levelIdx + 1),
+            next: () => { if (m.levelIdx + 1 < GameModel.LEVEL_COUNT) this.startLevel(m.levelIdx + 1); else this.screens.allClear(() => this.openMap()); },
         });
     }
 
@@ -305,7 +319,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     /** Back on the map: the player wants to leave. */
     private leaveRequest() {
         if (canQuit) { this.screens.confirmExit(() => quit()); return; }
-        this.toaster.show('Bấm Back lần nữa để thoát.', 2, 'now');
+        this.toaster.show(L('Bấm Back lần nữa để thoát.', 'Press Back again to quit.'), 2, 'now');
         allowLeave(2);
     }
 
@@ -333,13 +347,13 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     private noteBoost(at: Vec3) {
         if (this.boostNoted || this.model.usedBoost !== 1) return;
         this.boostNoted = true;
-        this.fx.floatText('Dùng hỗ trợ: tối đa 2 sao', new Vec3(at.x, at.y + 70, 0));
+        this.fx.floatText(L('Dùng hỗ trợ: tối đa 2 sao', 'Help used: 2 stars at most'), new Vec3(at.x, at.y + 70, 0));
     }
 
     private spend(n: number): boolean {
         if (getSave().trySpend(n)) return true;
         this.hud.shakeCoins();
-        this.toaster.show(`Không đủ xu (cần ${n}).\nThắng màn hoặc nhận quà\nmỗi ngày để có thêm xu.`, 2.4, 'now');
+        this.toaster.show(L(`Không đủ xu (cần ${n}).\nThắng màn hoặc nhận quà\nmỗi ngày để có thêm xu.`, `Not enough coins (need ${n}).\nWin levels or claim the\ndaily gift to get more.`), 2.4, 'now');
         return false;
     }
 
@@ -347,8 +361,8 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         const m = this.model;
         if (this.modals.isOpen || m.state === 'done') return;
         this.toaster.show(m.kingReady()
-            ? 'Đom Đóm Chúa đã sẵn sàng!\nĐưa 3 lọ cùng màu lên bệ\nđể gọi Chúa.'
-            : `Thắp thêm ${m.chargeNeed - m.charge} điểm nữa\nđể Đom Đóm Chúa sẵn sàng.`, 2.4, 'now');
+            ? L('Đom Đóm Chúa đã sẵn sàng!\nĐưa 3 lọ cùng màu lên bệ\nđể gọi Chúa.', 'The Firefly King is ready!\nPut 3 jars of one colour\non the pads to call it.')
+            : L(`Thắp thêm ${m.chargeNeed - m.charge} điểm nữa\nđể Đom Đóm Chúa sẵn sàng.`, `Light ${m.chargeNeed - m.charge} more dots\nto get the Firefly King ready.`), 2.4, 'now');
     }
 
     // ---------------------------------------------------------------- HUD emphasis (design/ux/hud.md)
@@ -413,9 +427,20 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         });
     }
 
+    /** Picture row y is fully lit: a sweep of light, and a praise word when rows keep coming quickly. */
+    private rowLit(y: number) {
+        const m = this.model;
+        if (m.levelIdx < 0 && this.tutorial.showing) return;                  // keep the coach marks clear
+        const row = m.px.slice(y * m.W, (y + 1) * m.W), colors: string[] = [];
+        row.forEach(p => { const c = m.pal[p.c]; if (colors.indexOf(c) < 0) colors.push(c); });
+        const lay = this.layout;
+        this.juice.rowLit(this.picture.world(row[0]), this.picture.world(row[row.length - 1]), this.picture.dotSize, colors,
+            new Vec3(0, lay.picY + lay.frame * 0.12, 0));
+    }
+
     kingCharged() {
         const at = this.hud.meterPos();
-        this.fx.floatText('Chúa sẵn sàng!', new Vec3(at.x, at.y + 80, 0));
+        this.fx.floatText(L('Chúa sẵn sàng!', 'King ready!'), new Vec3(at.x, at.y + 80, 0));
     }
 
     kingSummoned(e: KingSummon) {
@@ -426,11 +451,12 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.fx.king(col, e.total, sources, e.targets.map(p => this.picture.world(p)), this.layout.padsY,
             () => gen === this.gen,
             j => this.picture.light(e.targets[j]),
-            () => { this.kingAnims = Math.max(0, this.kingAnims - 1); });
+            () => { this.kingAnims = Math.max(0, this.kingAnims - 1); },
+            at => { if (gen === this.gen) this.juice.shockwave(at, col); });
         sound.king();
         const first = getSave().firstTime('king');                           // the tutorial explains it in its own words
         if (first && !this.tutorial.active) {
-            this.toaster.show(`Đom Đóm Chúa!\n${sources.length} lọ cùng màu hợp lại,\nthắp ${e.total} điểm ở mọi nơi\nvà giải phóng bệ.`, 3.5, 'must');
+            this.toaster.show(L(`Đom Đóm Chúa!\n${sources.length} lọ cùng màu hợp lại,\nthắp ${e.total} điểm ở mọi nơi\nvà giải phóng bệ.`, `Firefly King!\n${sources.length} jars of one colour joined,\nlit ${e.total} dots everywhere\nand freed the pads.`), 3.5, 'must');
         }
         this.tutorial.kingSummoned();
     }
