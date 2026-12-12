@@ -47,6 +47,7 @@ self.addEventListener('fetch', event => {
     if (req.method !== 'GET') return;
     const url = new URL(req.url);
     if (url.origin !== self.location.origin) return;
+    if (url.pathname.endsWith('.apk')) return;      // the Android app download goes straight to the server, never cached
     const hashed = HASHED.test(url.pathname) && !url.pathname.endsWith('/sw.js');
     event.respondWith(hashed ? cacheFirst(req) : networkFirst(req));
 });

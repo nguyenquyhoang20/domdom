@@ -46,12 +46,12 @@ foreach ($n in @(@('sw', '.js'), @('privacy', '.html'), @('_headers', ''))) {
 $wk = Join-Path $project 'build-templates\web-mobile\.well-known'
 if (Test-Path $wk) { Copy-Item $wk (Join-Path $out '.well-known') -Recurse -Force }
 #  - sw.js: a cache name unique to this build (players' phones drop the old version's cache) and the list of every
-#    file to keep for offline play.
+#    file to keep for offline play (not the Android APK in app\: players of the web game must not download it).
 $stamp = Get-Date -Format 'yyyyMMddHHmmss'
 $sw = Join-Path $out 'sw.js'
 if (Test-Path $sw) {
     $files = @("'./'") + (Get-ChildItem $out -Recurse -File |
-        Where-Object { $_.Name -notin @('sw.js', '_headers') } |
+        Where-Object { $_.Name -notin @('sw.js', '_headers') -and $_.Extension -ne '.apk' } |
         ForEach-Object { "'" + $_.FullName.Substring($out.Length + 1).Replace('\', '/') + "'" })
     $t = [IO.File]::ReadAllText($sw) -replace '__BUILD__', $stamp
     $t = $t.Replace("['index.html' /*__FILES__*/]", '[' + ($files -join ', ') + ']')

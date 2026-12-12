@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.domdom.thapsang",
+      "sha256_cert_fingerprints": [
+        "3B:BE:7F:B5:AC:FB:D2:69:09:0C:2C:CD:9A:BB:11:C2:EE:53:D5:3F:73:86:77:56:59:3E:62:65:92:38:A6:C3"
+      ]
+    }
+  }
+]

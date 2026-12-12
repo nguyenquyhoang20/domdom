@@ -32,3 +32,15 @@
 
 /icons/*
   Cache-Control: public, max-age=604800
+
+# Lets the Android app (Trusted Web Activity, package com.domdom.thapsang) open the game full screen without a
+# browser address bar. Kept short so adding the Google Play signing fingerprint reaches phones within an hour.
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
+
+# The Android app to install by hand (before it is on Google Play). Same address for every version, so a short cache.
+/app/DomDom.apk
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment; filename="DomDom.apk"
+  Cache-Control: public, max-age=300
