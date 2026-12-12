@@ -26,6 +26,9 @@ class SoundSystem {
     private nextBar = 0;
     private bar = 0;
     private lastSpark = 0;
+    private lastLaunch = 0;
+    private lastPop = 0;
+    private noiseBuf: AudioBuffer | null = null;
     private started = false;
 
     /** Call once at launch: hooks the first touch (to start the audio) and pauses the sound while the game is hidden. */
@@ -92,6 +95,28 @@ class SoundSystem {
     /** Level lost. */
     lose() {
         [392, 329.6, 261.6].forEach((f, i) => this.tone(f, 0.32, { type: 'triangle', vol: 0.15, delay: i * 0.2 }));
+    }
+
+    /** A firework rocket goes up: a soft rising whistle (at most one every 0.1 s). */
+    fireworkLaunch() {
+        const c = this.ctx;
+        if (!c || c.currentTime - this.lastLaunch < 0.1) return;
+        this.lastLaunch = c.currentTime;
+        this.tone(700 + Math.random() * 200, 0.55, { vol: 0.022, slideTo: 1700, attack: 0.08 });
+        this.noise(0.5, { vol: 0.03, freq: 3000, q: 0.8 });
+    }
+
+    /** A firework bursts: a soft boom, then a crackle of sparks (big = the finale). */
+    fireworkPop(big = false) {
+        const c = this.ctx;
+        if (!c || c.currentTime - this.lastPop < 0.07) return;
+        this.lastPop = c.currentTime;
+        this.noise(big ? 0.6 : 0.4, { vol: big ? 0.28 : 0.2, freq: 500, q: 0.7, type: 'lowpass' });
+        this.tone(120, 0.35, { type: 'triangle', vol: 0.12, slideTo: 45 });
+        const n = big ? 12 : 6;
+        for (let i = 0; i < n; i++) {
+            this.noise(0.035, { vol: 0.04, freq: 3500 + Math.random() * 3500, q: 3, delay: 0.15 + Math.random() * (big ? 0.9 : 0.5) });
+        }
     }
 
     /** Coins received. */
@@ -191,6 +216,28 @@ class SoundSystem {
         osc.connect(g).connect(o.music ? this.musicBus! : this.sfxBus!);
         osc.start(t);
         osc.stop(t + dur + 0.05);
+    }
+
+    /** A burst of filtered white noise (booms, whooshes and crackles), same fade as tone(). */
+    private noise(dur: number, o: { vol?: number; freq?: number; q?: number; delay?: number; type?: BiquadFilterType } = {}) {
+        const c = this.ctx;
+        if (!c || c.state !== 'running' || !this.soundOn) return;
+        if (!this.noiseBuf) {
+            const len = Math.floor(c.sampleRate * 0.6), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+            this.noiseBuf = buf;
+        }
+        const t = c.currentTime + Math.max(0, o.delay || 0);
+        const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+        src.buffer = this.noiseBuf;
+        src.loop = true;
+        f.type = o.type || 'bandpass'; f.frequency.value = o.freq ?? 1000; f.Q.value = o.q ?? 1;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(o.vol ?? 0.1, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(f).connect(g).connect(this.sfxBus!);
+        src.start(t, Math.random() * 0.5);
+        src.stop(t + dur + 0.05);
     }
 }
 

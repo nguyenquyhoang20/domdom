@@ -11,6 +11,7 @@ import { buildBackground } from './view/Background';
 import { BoardView } from './view/BoardView';
 import { Coach, Rect } from './view/Coach';
 import { Effects, KingSource } from './view/Effects';
+import { Fireworks } from './view/Fireworks';
 import { Emphasis, Hud } from './view/Hud';
 import { Layout } from './view/Layout';
 import { ModalLayer } from './view/ModalLayer';
@@ -23,6 +24,9 @@ import { Tutorial, TutorialHost } from './view/Tutorial';
 import { mkNode } from './view/Widgets';
 
 const { ccclass } = _decorator;
+
+/** Seconds from the finished picture to the win popup: the first fireworks burst over the picture meanwhile. */
+const WIN_POPUP_DELAY = 1.2;
 
 /**
  * "Đom Đóm" – tap jars of fireflies; they fly out and light up a night picture, bottom row first.
@@ -41,6 +45,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     private board!: BoardView;
     private pads!: PadsView;
     private fx!: Effects;
+    private fireworks!: Fireworks;
     private hud!: Hud;
     private toaster!: Toaster;
     private modals!: ModalLayer;
@@ -85,6 +90,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             this.idle += dt;
         }
         this.picture.redraw();
+        this.fireworks.update(dt);
         this.hud.tick(dt);
         this.toaster.update(dt, blocked);
         this.updateEmphasis(blocked);
@@ -121,6 +127,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         const ui = mkNode('ui', root, DESIGN_W, DESIGN_H);
         this.toaster = new Toaster(ui, this.layout, () => this.toastZone(), () => this.hud.lowGap());
         this.modals = new ModalLayer(ui);
+        this.fireworks = new Fireworks(ui, this.layout);              // above the popups: the win popup opens under it
         this.screens = new Screens(this.modals, this.toaster);
         this.title = new TitleScreen(ui, () => this.layout.screenH);
         this.tutorial = new Tutorial(this, new Coach(ui, () => this.layout.screenH, () => this.skipTutorial()));
@@ -189,6 +196,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.toaster.clear();
         this.gen++;
         this.fx.clear();
+        this.fireworks.clear();
         this.kingAnims = 0;
         this.flying = 0;
         this.idle = 0;
@@ -249,9 +257,10 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             const stars = m.stars();
             const { earned } = getSave().result(m.levelIdx, stars, m.hard ? HARD_BONUS : 0);
             this.lastWin = { stars, earned };
-            if (earned > 0) this.scheduleOnce(() => sound.coin(), 1.2);
+            if (earned > 0) this.scheduleOnce(() => sound.coin(), WIN_POPUP_DELAY + 0.75);
         }
-        this.scheduleOnce(() => this.showWin(), 0.45);                                  // after the progress bar flash
+        this.fireworks.play({ colors: Object.keys(m.pal).map(c => m.pal[c]), stars: this.lastWin.stars, hard: m.hard });
+        this.scheduleOnce(() => this.showWin(), WIN_POPUP_DELAY);                       // let the first fireworks burst first
     }
 
     private showWin() {
