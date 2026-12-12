@@ -1,0 +1,181 @@
+{
+  "skills": {
+    "scenario": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "34e854f6f81ff9f64155257afa8084bd1a00c358b49807d0f7cc043e6364396e",
+      "installMode": "copy",
+      "skillPath": "skills/scenario/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-audio": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "17d1b3b1fc9ddf56e9e077874fde3c510c378b990594b84f282c53e9ec14a2da",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-audio/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-brand-kit": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "ca46c77ae5ab85a5c3a1776009e089a97005f7057dd1731c337d4378a6d6783b",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-brand-kit/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-consistency": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "f2f4cf1e633a26b6e760ea3620cfe91582a81a623db4582dbf3c0929389a3083",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-consistency/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-elevenlabs": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "01f2687b3c5c28c516b20d22723e9d17dc700df59b269a308bee8f3446c295fb",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-elevenlabs/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-formats": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "2d7775a6ef5c4fd8d21a5caf69fd930225ecaf611b87ad4a07584d770766a94b",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-formats/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-game-assets": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "66cbf8cc6b72b919cd8d4b8b91c254ab4817597001558d737d7b79f85a7ae605",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-game-assets/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-game-ua-ads": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "11fc37e56ef09e11e24d913a311e8f45aff77424c026a0dde956140f6899ba43",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-game-ua-ads/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-gemini-image": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "7d9ccb98b68978314d7827c09a5b9bc0540994c544d126abe04157f2314bafe4",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-gemini-image/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-gpt-image": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "4d278d19800cbce636eede6c17c88d9f26b6658d16490ea706e47787d7303c6f",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-gpt-image/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-image": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "b294a859f3d0fcc9fb52eb991020260c820596d110628cae068143b88168462d",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-image/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-image-editing": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "c6e3bdb3a02c5eb60f38f433c597dc0860131bbae78cdba9876eca1617420a30",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-image-editing/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-inspiration": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "d954a9432cb2addc72e66821004da78590dd143b6b96b632f599960ebc1a08d8",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-inspiration/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-moderation": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "635362f07a64decedbfdd86eacb6e4a9162b9105e53c00ef674fd3b7a0b1407b",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-moderation/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-multi-reference": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "eb6f400ac2cd2743405e8439c6de957b860e52f87cdcc9e83eee1490d4eee7bf",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-multi-reference/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-playable-ads": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "aa964c7af08ad325ab39cd344d3ac748eb44de4a508864e319a69dd4e24d2bac",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-playable-ads/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-refine-loop": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "7d417da1fcf623689277dce42cdb5289357fecd5f5845fab76be55d4a40fccb3",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-refine-loop/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-report": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "6939b387ab27f519d3d0c1ace7c1c943b9da14fd94c0188809b816061a59c43a",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-report/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-sonilo": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "cb9bff8b08bbd67b84a79921de9749c417c3317b7995e0a39065daa38191c25d",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-sonilo/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-sprite-animation": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "fb552b87d41b3be6fd48bb590a91135f70317848bc225ad41eb0403ef4efc963",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-sprite-animation/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-text-overlay": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "8d499ff5f5d1647c7610b51e967be8d3ea66dba02583912d1955aa9bb14b7f66",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-text-overlay/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    },
+    "scenario-video": {
+      "commit": "a0dcdb3e8fddec61804d28351c930729b98ea398",
+      "computedHash": "9df17dddecfa3cbd99e69d0f74a6858b7ba25566123c29b2a4ba225d486b4784",
+      "installMode": "copy",
+      "skillPath": "skills/scenario-video/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

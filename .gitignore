@@ -17,7 +17,9 @@ tools/gh/
 downloads/
 backups/
 .claude/settings.local.json
+# Skills are restored from skills-lock.json with `npx skills install`; the lock file itself is committed.
 .claude/skills/
+.agents/
 
 # --- keys and secrets (never commit) ------------------------------------------------------------------
 *.keystore
