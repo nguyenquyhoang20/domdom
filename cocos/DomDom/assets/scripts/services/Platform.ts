@@ -1,4 +1,5 @@
 import { EventKeyboard, Input, KeyCode, game, input, sys } from 'cc';
+import { getLang } from './I18n';
 
 // Back button and leaving the game, for both ways the game ships:
 //  - native Android build: the Back key arrives as KeyCode.MOBILE_BACK; game.end() closes the app.
@@ -37,9 +38,10 @@ export function listenBack(onBack: () => void) {
 /** Privacy policy page, shipped next to index.html (build-templates/web-mobile/privacy.html). */
 export const PRIVACY_PAGE = 'privacy.html';
 
-/** Opens the privacy policy in the browser. */
+/** Opens the privacy policy in the browser, in the game's language (#vi / #en picks the page's language). */
 export function openPrivacy() {
-    const url = typeof location !== 'undefined' ? new URL(PRIVACY_PAGE, location.href).href : PRIVACY_PAGE;
+    const page = PRIVACY_PAGE + '#' + getLang();
+    const url = typeof location !== 'undefined' ? new URL(page, location.href).href : page;
     sys.openURL(url);
 }
 

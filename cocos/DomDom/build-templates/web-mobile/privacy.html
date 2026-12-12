@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Chính sách bảo mật – Đom Đóm</title>
+  <title>Chính sách bảo mật – Đom Đóm · Privacy policy</title>
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
   <meta name="theme-color" content="#060a28">
   <style>
@@ -17,20 +17,32 @@
     a { color: #ffd23f; }
     .muted { color: #8f98c8; font-size: 14px; }
     hr { border: 0; border-top: 1px solid #1f2a66; margin: 36px 0 20px; }
+    nav { text-align: right; margin-bottom: 14px; }
+    nav a { display: inline-block; padding: 6px 14px; border: 1px solid #2c3a85; border-radius: 18px; text-decoration: none;
+            font-size: 14px; margin-left: 6px; }
+    nav a.on { background: #ffd23f; color: #060a28; border-color: #ffd23f; font-weight: 600; }
+    /* with scripts on, only the chosen language shows; without them both do, Vietnamese first */
+    .js section[lang] { display: none; }
+    .js section[lang].on { display: block; }
+    .js hr.between { display: none; }
   </style>
+  <script>document.documentElement.className = 'js';</script>
 </head>
 <body>
 <main>
+  <nav><a href="#vi" data-lang="vi">Tiếng Việt</a><a href="#en" data-lang="en">English</a></nav>
+
+  <section lang="vi">
   <header><img src="icons/icon-192.png" alt=""><h1>Chính sách bảo mật<br>Đom Đóm</h1></header>
-  <p class="muted">Cập nhật: 11/12/2026</p>
+  <p class="muted">Cập nhật: 12/12/2026</p>
 
   <p>Đom Đóm là trò chơi giải đố chơi một mình. Chúng tôi coi trọng quyền riêng tư của bạn, và trò chơi được làm
      để <strong>không thu thập dữ liệu cá nhân nào</strong>.</p>
 
   <h2>Dữ liệu được lưu</h2>
-  <p>Tiến trình chơi (màn đã mở, số sao, số xu, chuỗi quà mỗi ngày, các mẹo đã xem và cài đặt âm thanh) được lưu
-     <strong>ngay trên thiết bị của bạn</strong> (bộ nhớ của trình duyệt / ứng dụng). Dữ liệu này không được gửi
-     đi đâu và chúng tôi không thể xem được.</p>
+  <p>Tiến trình chơi (màn đã mở, số sao, số xu, chuỗi quà mỗi ngày, các mẹo đã xem, cài đặt âm thanh và ngôn ngữ)
+     được lưu <strong>ngay trên thiết bị của bạn</strong> (bộ nhớ của trình duyệt / ứng dụng). Dữ liệu này không được
+     gửi đi đâu và chúng tôi không thể xem được.</p>
 
   <h2>Dữ liệu không thu thập</h2>
   <ul>
@@ -63,17 +75,83 @@
 
   <h2>Liên hệ</h2>
   <p>Mọi câu hỏi về quyền riêng tư, vui lòng gửi email tới: <a href="mailto:nlht20304@gmail.com"><strong>nlht20304@gmail.com</strong></a></p>
+  </section>
 
-  <hr>
-  <h2>Privacy policy (English)</h2>
-  <p>Đom Đóm is a single-player puzzle game that collects <strong>no personal data</strong>. Your progress (levels,
-     stars, coins, daily-gift streak, tips seen and sound settings) is stored only on your device and is never sent
-     anywhere. There are no accounts, ads, in-app purchases, cookies or per-person tracking, and the game asks for no
-     permissions. To count plays and measure loading speed we use Cloudflare Web Analytics, which only records
-     aggregate figures (page views, referrer, country, browser, operating system, device type, load time) without
-     cookies or local storage and without profiling individuals. The game is served through Cloudflare, whose servers
-     may keep standard technical logs (such as IP address and time) for operation and abuse prevention. Uninstalling the app or clearing the
-     site's data deletes your progress. Contact: <a href="mailto:nlht20304@gmail.com"><strong>nlht20304@gmail.com</strong></a></p>
+  <hr class="between">
+
+  <section lang="en">
+  <header><img src="icons/icon-192.png" alt=""><h1>Privacy policy<br>Đom Đóm</h1></header>
+  <p class="muted">Last updated: 12 December 2026</p>
+
+  <p>Đom Đóm is a single-player puzzle game. We care about your privacy, and the game is built to
+     <strong>collect no personal data at all</strong>.</p>
+
+  <h2>Data stored</h2>
+  <p>Your progress (unlocked levels, stars, coins, daily-gift streak, tips already shown, sound and language settings)
+     is saved <strong>only on your device</strong> (in the browser's or the app's storage). It is never sent anywhere,
+     and we cannot see it.</p>
+
+  <h2>Data not collected</h2>
+  <ul>
+    <li>No account needed; we never ask for your name, email or phone number.</li>
+    <li>No ads and no in-app purchases.</li>
+    <li>No cookies, advertising IDs or tools that track individual people.</li>
+    <li>No access to your location, contacts, camera, microphone or files.</li>
+  </ul>
+
+  <h2>Visit statistics</h2>
+  <p>To know how many people play and how fast the game loads, we use <strong>Cloudflare Web Analytics</strong>.
+     It only counts aggregate figures: page views, referrer (the page whose link you followed), country, browser type,
+     operating system, device type and page load time. It uses no cookies or storage on your device, and it does not
+     build profiles of or follow individual people. Details:
+     <a href="https://www.cloudflare.com/web-analytics/">cloudflare.com/web-analytics</a>.</p>
+
+  <h2>Network connection</h2>
+  <p>The game uses the network to download itself (pictures, code) and to send the aggregate statistics above. It is
+     served through Cloudflare, whose servers may keep the usual technical logs (such as IP address and time of access)
+     to run the service and prevent abuse. We do not use these logs to identify you.</p>
+
+  <h2>Children</h2>
+  <p>The game is suitable for all ages and collects no personal data from anyone, children included.</p>
+
+  <h2>Deleting your data</h2>
+  <p>Uninstalling the app, or clearing the game's site data in your browser, deletes all saved progress.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version will be posted on this page with its date.</p>
+
+  <h2>Contact</h2>
+  <p>For any privacy question, please email: <a href="mailto:nlht20304@gmail.com"><strong>nlht20304@gmail.com</strong></a></p>
+  </section>
 </main>
+<script>
+  // Language: #en / #vi in the address (the game adds its current language), else the game's saved setting,
+  // else the device's language.
+  (function () {
+    var TITLE = { vi: 'Chính sách bảo mật – Đom Đóm', en: 'Privacy policy – Đom Đóm' };
+    function saved() {
+      try {
+        var s = JSON.parse(localStorage.getItem('domdom.save.v1') || 'null');
+        if (s && s.settings && (s.settings.lang === 'vi' || s.settings.lang === 'en')) return s.settings.lang;
+        if (s) return 'vi';
+      } catch (e) { }
+      return null;
+    }
+    function pick() {
+      var h = location.hash.replace('#', '');
+      if (h === 'vi' || h === 'en') return h;
+      return saved() || ((navigator.language || '').toLowerCase().indexOf('vi') === 0 ? 'vi' : 'en');
+    }
+    function show(lang) {
+      var secs = document.querySelectorAll('section[lang]'), links = document.querySelectorAll('nav a');
+      for (var i = 0; i < secs.length; i++) secs[i].className = secs[i].getAttribute('lang') === lang ? 'on' : '';
+      for (var j = 0; j < links.length; j++) links[j].className = links[j].getAttribute('data-lang') === lang ? 'on' : '';
+      document.documentElement.lang = lang;
+      document.title = TITLE[lang];
+    }
+    show(pick());
+    window.addEventListener('hashchange', function () { show(pick()); window.scrollTo(0, 0); });
+  })();
+</script>
 </body>
 </html>
