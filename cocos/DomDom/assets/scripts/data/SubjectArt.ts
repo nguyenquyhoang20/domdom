@@ -5,6 +5,7 @@
 import { Pix } from './PixelArt';
 import type { Ground } from './Scene';
 import type { Pal, SpriteDef, SpriteImg } from './Sprite';
+import { ART_A } from './sprites/SpritesA';
 import { ART_D } from './sprites/SpritesD';
 
 export interface SubjectArt {
@@ -21,7 +22,9 @@ export interface SubjectArt {
     ground: Ground;
     /** Draws the whole scene picture on p (main = the built sprite); returns how many sprite cells fell outside. */
     scene(p: Pix, main: SpriteImg, seed: number): number;
+    /** Draws the plain picture itself, for subjects that do not stand on the ground under a sky (fish in water…). */
+    plain?(p: Pix, main: SpriteImg, seed: number): number;
 }
 
 export const ART: { [key: string]: SubjectArt } = {};
-for (const group of [ART_D]) for (const key in group) ART[key] = group[key];
+for (const group of [ART_A, ART_D]) for (const key in group) ART[key] = group[key];

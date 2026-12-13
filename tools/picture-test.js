@@ -61,6 +61,9 @@ test('nhân vật đứng trên đất, căn giữa', () => {
     assert.deepStrictEqual(placeMain(p, img, 'grass', 17), { x: 8, y: 14, clipped: 0 });
 });
 
+test('nửa trái các hàng dài bằng nhau', () => { const { ART } = load('data/SubjectArt.js'); for (const key in ART) ART[key].sprite.forEach((l, li) => {
+    if (l.half) l.half.forEach((r, y) => assert.strictEqual(r.length, l.half[0].length, `${key} lớp ${li} hàng ${y}: "${r}"`)); }); });
+
 // ------------------------------------------------------------------ run
 let failed = 0;
 try { compile(); } catch (e) { console.error('Không dịch được code TypeScript.'); process.exit(1); }

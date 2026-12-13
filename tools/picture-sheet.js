@@ -1,16 +1,18 @@
-// Đom Đóm – picture contact sheet (Node 18+): node tools/picture-sheet.js <out.png> <level numbers...>
+// Đom Đóm – picture contact sheet (Node 18+): node tools/picture-sheet.js <out.png> [--cols=N] <level numbers...>
 // Draws the given levels (Màn numbers, 1-based) fully lit, 3 per row, in a wooden frame, with the game's bead look:
 // beads nearly touching the cell (0.98), a small glass-bead shine and a soft halo. Prints each level's number and name.
 const zlib = require('zlib');
 const fs = require('fs');
 const { compile, load } = require('./data-build');
 
-const [out, ...nums] = process.argv.slice(2);
+const [out, ...args] = process.argv.slice(2);
+const colsArg = args.filter(a => a.indexOf('--cols=') === 0).map(a => +a.slice(7))[0];
+const nums = args.filter(a => a.indexOf('--') !== 0);
 if (!out || !nums.length) { console.error('Cách dùng: node tools/picture-sheet.js <out.png> <màn...>'); process.exit(1); }
 compile();
 const { LEVELS } = load('data/Levels.js');
 
-const PANEL = 420, GAP = 24, COLS = Math.min(3, nums.length), ROWS = Math.ceil(nums.length / COLS);
+const PANEL = 420, GAP = 24, COLS = Math.min(colsArg || 3, nums.length), ROWS = Math.ceil(nums.length / COLS);
 const W = COLS * PANEL + (COLS + 1) * GAP, H = ROWS * PANEL + (ROWS + 1) * GAP;
 const img = new Float32Array(W * H * 3);
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];

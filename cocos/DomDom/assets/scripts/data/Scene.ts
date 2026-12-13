@@ -22,6 +22,16 @@ export const NIGHT: Pal = {
     'k': '#0e0a1c',   // ink: outlines, eyes
 };
 
+/** Rows used as they are, with no outline: for background things (trees, clouds, tables) that should stay quiet. */
+export function bare(rows: string[]): SpriteImg {
+    let w = 0;
+    for (const r of rows) w = Math.max(w, r.length);
+    return { w, h: rows.length, cells: rows };
+}
+
+/** First row of the ground band of a plain picture of size N. */
+export function groundTop(N: number): number { return N - Math.max(2, Math.round(N * 0.12)); }
+
 /** Sky characters: a moon only goes where every cell around it is one of these. */
 export const SKY = '.,;*';
 
@@ -109,7 +119,7 @@ export function crescent(p: Pix, size: number): boolean {
 export function plainPicture(p: Pix, ground: Ground, main: SpriteImg, seed: number): number {
     const N = p.N;
     nightSky(p, seed, Math.round(N * 0.25));
-    const top = ground === 'none' ? N : N - Math.max(2, Math.round(N * 0.12));
+    const top = ground === 'none' ? N : groundTop(N);
     if (ground !== 'none') groundBand(p, ground, top);
     const { clipped } = placeMain(p, main, ground, top);
     crescent(p, N >= 24 ? 7 : 5);

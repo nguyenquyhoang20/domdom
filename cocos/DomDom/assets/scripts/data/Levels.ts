@@ -172,7 +172,7 @@ export function buildLevel(i: number): { def: LevelDef; stats: LevelStats } {
     const art = ART[key];
     if (art) {
         const main = buildSprite(art.sprite);
-        const clipped = scene ? art.scene(p, main, seed) : plainPicture(p, art.ground, main, seed);
+        const clipped = scene ? art.scene(p, main, seed) : art.plain ? art.plain(p, main, seed) : plainPicture(p, art.ground, main, seed);
         const rows = p.rows();
         return {
             def: { name: scene ? art.vi2 : art.vi, en: scene ? art.en2 : art.en, jars, pal: usedColours(rows, art.pal, NIGHT), art: rows },
