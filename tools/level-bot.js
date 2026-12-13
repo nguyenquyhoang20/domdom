@@ -67,7 +67,8 @@ function bot() {
         return d;
     }
 
-    function winRate(i, prof, R, knobs) {
+    /** Share of R games won (%); times, when given, gets the simulated seconds of every won game. */
+    function winRate(i, prof, R, knobs, times) {
         let w = 0;
         for (let r = 0; r < R; r++) {
             g.start(i, difficulty(i, knobs));
@@ -77,7 +78,7 @@ function bot() {
                 if (k >= 0) g.pick(k);
                 for (let s = 0; s < prof.every; s++) g.step(Model.TICK);
             }
-            if (g.state === 'done') w++;
+            if (g.state === 'done') { w++; if (times) times.push(n * prof.every * Model.TICK); }
         }
         return Math.round((w / R) * 100);
     }
@@ -120,7 +121,9 @@ function bot() {
     function report(i, R) {
         const d = Model.difficulty(i), lv = Model.level(i);
         const out = { level: i + 1, name: lv.name, size: lv.art.length, colors: Object.keys(lv.pal).length, jars: d.jars, target: Model.targetWinRate(i) };
-        for (const name in PROFILES) out[name] = winRate(i, PROFILES[name], R);
+        const times = [];
+        for (const name in PROFILES) out[name] = winRate(i, PROFILES[name], R, null, name === 'thuong' ? times : null);
+        out.time = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0;   // average win, average player
         return out;
     }
     return { calibrate, report };
@@ -143,13 +146,14 @@ if (isMainThread) {
             if (m) {
                 results.push(m);
                 if (cmd === 'calibrate') console.log(`Màn ${m.level}: muc tieu ${m.target}%, dat ${m.winRate}%, [${m.row.join(', ')}]`);
-                else console.log(`Màn ${m.level} ${m.name} (${m.size}x${m.size}, ${m.colors} mau, ${m.jars} lo): cao thu ${m.caothu}% / thuong ${m.thuong}% / moi ${m.moi}%  (muc tieu ${m.target}%)`);
+                else console.log(`Màn ${m.level} ${m.name} (${m.size}x${m.size}, ${m.colors} mau, ${m.jars} lo): cao thu ${m.caothu}% / thuong ${m.thuong}% (${m.time} s) / moi ${m.moi}%  (muc tieu ${m.target}%)`);
             }
             next();
         });
         worker.on('exit', () => {
             if (--running > 0) return;
             results.sort((x, y) => x.level - y.level);
+            if (cmd !== 'calibrate' && results.length) console.log('Thoi gian thang trung binh (nguoi choi thuong): ' + Math.round(results.reduce((a, r) => a + r.time, 0) / results.length) + ' s');
             if (cmd === 'calibrate') {
                 console.log('\n// TUNED rows for Màn ' + (from + 1) + '..' + (to + 1));
                 for (let k = 0; k < results.length; k += 10) console.log('    ' + results.slice(k, k + 10).map(r => `[${r.row.join(', ')}]`).join(', ') + ',');

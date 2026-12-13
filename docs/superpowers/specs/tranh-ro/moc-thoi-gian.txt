@@ -1,0 +1,14 @@
+Mốc độ dài màn trên tranh cũ (trước khi vẽ lại), node tools/level-bot.js report 5 14 100, ngày 13/12/2026.
+Thời gian = giây mô phỏng trung bình của các ván thắng, người chơi thường.
+
+Thoi gian thang trung binh (nguoi choi thuong): 24 s
+Màn 5 Ngôi sao (15x15, 4 mau, 40 lo): cao thu 88% / thuong 80% (20 s) / moi 78%  (muc tieu 84%)
+Màn 6 Trái tim (15x15, 4 mau, 40 lo): cao thu 100% / thuong 100% (20 s) / moi 100%  (muc tieu 99%)
+Màn 7 Nấm đỏ (15x15, 5 mau, 40 lo): cao thu 99% / thuong 99% (19 s) / moi 97%  (muc tieu 99%)
+Màn 8 Cánh diều (15x15, 5 mau, 41 lo): cao thu 99% / thuong 98% (23 s) / moi 91%  (muc tieu 99%)
+Màn 9 Quả táo (15x15, 6 mau, 41 lo): cao thu 99% / thuong 98% (23 s) / moi 97%  (muc tieu 99%)
+Màn 10 Ngọn nến (15x15, 7 mau, 41 lo): cao thu 85% / thuong 82% (23 s) / moi 73%  (muc tieu 84%)
+Màn 11 Cá vàng (16x16, 6 mau, 47 lo): cao thu 100% / thuong 98% (27 s) / moi 84%  (muc tieu 99%)
+Màn 12 Hoa sen (16x16, 7 mau, 48 lo): cao thu 100% / thuong 100% (27 s) / moi 85%  (muc tieu 98%)
+Màn 13 Cây thông (16x16, 7 mau, 48 lo): cao thu 100% / thuong 96% (27 s) / moi 93%  (muc tieu 98%)
+Màn 14 Bọ rùa (16x16, 4 mau, 49 lo): cao thu 99% / thuong 96% (27 s) / moi 91%  (muc tieu 98%)
