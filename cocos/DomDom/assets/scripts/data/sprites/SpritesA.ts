@@ -3,8 +3,8 @@
 // `half` rows are the left half, mirrored to the right; edits put asymmetric things (shines) in place afterwards.
 
 import { Pix } from '../PixelArt';
-import { bare, crescent, groundBand, groundTop, nightSky, placeMain } from '../Scene';
-import { buildSprite, SpriteImg } from '../Sprite';
+import { crescent, groundBand, groundTop, nightSky, standAt } from '../Scene';
+import { buildSprite } from '../Sprite';
 import type { SubjectArt } from '../SubjectArt';
 
 /** Sky, stars and (optionally) grass: the usual start of a scene. Returns the first ground row (N when none). */
@@ -14,11 +14,6 @@ function night(p: Pix, seed: number, stars: number, ground: 'grass' | 'snow' | '
     const top = groundTop(p.N);
     groundBand(p, ground, top);
     return top;
-}
-
-/** Stamps img with its bottom row on row `bottom`, centred on column cx. */
-function standAt(p: Pix, img: SpriteImg, cx: number, bottom: number): number {
-    return p.stamp(img, Math.round(cx - img.w / 2), bottom - img.h + 1);
 }
 
 // ---------------------------------------------------------------- NGÔI SAO (star), 18 x 17

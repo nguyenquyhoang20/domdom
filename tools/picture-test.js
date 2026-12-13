@@ -20,6 +20,10 @@ test('edits áp dụng sau khi lật gương', () => {
     const { buildSprite } = load('data/Sprite.js');
     assert.deepStrictEqual(buildSprite([{ half: ['ab'], edits: [[3, 0, 'z']] }]).cells[1], 'kabbzk');
 });
+test('lớp bare không có viền và không cắt lớp trước', () => {
+    const { buildSprite } = load('data/Sprite.js');
+    assert.deepStrictEqual(buildSprite([{ rows: ['x '] }, { rows: [' y'], bare: true }]).cells, [' k  ', 'kxy ', ' k  ']);
+});
 test('stamp đếm ô bị cắt', () => {
     const { buildSprite } = load('data/Sprite.js'), { Pix } = load('data/PixelArt.js');
     const p = new Pix(4, '.');

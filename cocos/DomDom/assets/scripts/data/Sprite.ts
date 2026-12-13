@@ -16,6 +16,8 @@ export interface SpriteLayer {
     at?: [number, number];
     /** [x, y, ch] changes in layer coordinates, applied after mirroring (e.g. to put both eye shines top-left). */
     edits?: Array<[number, number, string]>;
+    /** No outline of its own (thin things: antennae, whiskers, a string); it is still cut by the outlines of later layers. */
+    bare?: boolean;
 }
 
 /** Layers, back to front. */
@@ -45,7 +47,7 @@ function layerRows(l: SpriteLayer): string[][] {
 
 /** Stacks the layers and outlines each one with `ink`. The result has a 1-dot margin so no outline is lost. */
 export function buildSprite(def: SpriteDef, ink = 'k'): SpriteImg {
-    const layers = def.map(l => ({ rows: layerRows(l), at: l.at || [0, 0] }));
+    const layers = def.map(l => ({ rows: layerRows(l), at: l.at || [0, 0], bare: !!l.bare }));
     let w = 0, h = 0;
     for (const l of layers) {
         h = Math.max(h, l.at[1] + l.rows.length);
@@ -64,6 +66,7 @@ export function buildSprite(def: SpriteDef, ink = 'k'): SpriteImg {
             const X = x + l.at[0] + 1, Y = y + l.at[1] + 1;
             ch[Y][X] = c; owner[Y][X] = li; mine.push([X, Y]);
         }));
+        if (l.bare) return;
         for (const [X, Y] of mine) {
             for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
                 const x = X + dx, y = Y + dy;

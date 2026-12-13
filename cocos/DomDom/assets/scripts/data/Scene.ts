@@ -79,6 +79,11 @@ export function placeMain(p: Pix, img: SpriteImg, g: Ground, groundTop: number):
     return { x, y, clipped: p.stamp(img, x, y) };
 }
 
+/** Stamps img with its bottom row on row `bottom`, centred on column cx. Returns how many cells fell outside. */
+export function standAt(p: Pix, img: SpriteImg, cx: number, bottom: number): number {
+    return p.stamp(img, Math.round(cx - img.w / 2), bottom - img.h + 1);
+}
+
 /** A crescent moon of size x size cells with its top-left corner at (x0, y0). */
 export function drawCrescent(p: Pix, x0: number, y0: number, size: number): void {
     const r = size / 2 - 0.1, cx = x0 + (size - 1) / 2, cy = y0 + (size - 1) / 2, cut = 0.55;

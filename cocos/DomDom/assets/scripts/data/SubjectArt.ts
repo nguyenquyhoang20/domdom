@@ -6,6 +6,7 @@ import { Pix } from './PixelArt';
 import type { Ground } from './Scene';
 import type { Pal, SpriteDef, SpriteImg } from './Sprite';
 import { ART_A } from './sprites/SpritesA';
+import { ART_B } from './sprites/SpritesB';
 import { ART_D } from './sprites/SpritesD';
 
 export interface SubjectArt {
@@ -27,4 +28,4 @@ export interface SubjectArt {
 }
 
 export const ART: { [key: string]: SubjectArt } = {};
-for (const group of [ART_A, ART_D]) for (const key in group) ART[key] = group[key];
+for (const group of [ART_A, ART_B, ART_D]) for (const key in group) ART[key] = group[key];
