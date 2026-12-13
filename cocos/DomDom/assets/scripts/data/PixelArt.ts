@@ -3,6 +3,8 @@
 // down), so the same drawing works at any size: small pictures lose the fine details, big ones keep them.
 // A cell takes a shape's character when the cell's centre is inside the shape; later shapes paint over earlier ones.
 
+import { SpriteImg } from './Sprite';
+
 /** Deterministic random numbers, so a picture comes out the same every time. */
 export function rng(seed: number): () => number {
     let a = seed >>> 0;
@@ -101,6 +103,20 @@ export class Pix {
         this.cells.forEach((c, i) => { if (on.indexOf(c) >= 0) free.push(i); });
         for (let k = 0; k < n && free.length; k++) this.cells[free.splice(Math.floor(r() * free.length), 1)[0]] = ch;
         return this;
+    }
+
+    /** Copies every non-see-through cell of a sprite with its top-left corner at (x, y); returns how many fell outside. */
+    stamp(img: SpriteImg, x: number, y: number): number {
+        let clipped = 0;
+        img.cells.forEach((row, sy) => {
+            for (let sx = 0; sx < row.length; sx++) {
+                const c = row[sx], X = x + sx, Y = y + sy;
+                if (c === ' ') continue;
+                if (X < 0 || Y < 0 || X >= this.N || Y >= this.N) clipped++;
+                else this.cells[Y * this.N + X] = c;
+            }
+        });
+        return clipped;
     }
 
     /** Mirror image (left becomes right). */

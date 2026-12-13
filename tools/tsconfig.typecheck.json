@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2015", "module": "ES2015", "moduleResolution": "node", "lib": ["ES2015", "DOM"],
+    "strict": true, "noEmit": true, "experimentalDecorators": true, "skipLibCheck": true,
+    "types": [], "baseUrl": "../cocos/DomDom", "paths": { "cc": ["temp/declarations/cc"] }
+  },
+  "include": ["../cocos/DomDom/assets/scripts/**/*.ts", "../cocos/DomDom/temp/declarations/*.d.ts"]
+}
