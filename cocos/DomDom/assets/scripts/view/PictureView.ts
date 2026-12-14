@@ -9,8 +9,8 @@ import { clearChildren, hex, mixHex, mkNode } from './Widgets';
 const ASLEEP = 0, AWAKE = 1, LIT = 2;
 
 /**
- * The night picture in its wooden frame: one bead per dot, drawn asleep, awake (in the 2 rows being lit, under
- * a soft band of light) or lit (with a halo and a white-hot core).
+ * The night picture in its wooden frame: one bead per dot, drawn asleep (small, dimmed), awake (in the 2 rows being
+ * lit, under a soft band of light) or lit (nearly touching its neighbours, true colour, a soft halo and a shine).
  */
 export class PictureView {
     readonly node: Node;
@@ -18,7 +18,7 @@ export class PictureView {
     private readonly bands: Sprite[];
     private readonly glowLayer: Node;
     private readonly dotLayer: Node;
-    private readonly coreLayer: Node;
+    private readonly shineLayer: Node;
     private beads: Sprite[] = [];
     private shown: number[] = [];           // state each bead was last drawn in (-1 = not yet)
     private lit: boolean[] = [];            // a firefly has landed on the dot
@@ -35,7 +35,7 @@ export class PictureView {
         this.bands = [0, 1].map(() => spr(this.node, 'band', L.picSize + 24, 20, 0, 0, hex(COLOR.firefly, 70)));
         this.glowLayer = mkNode('glow', this.node, L.picSize, L.picSize);
         this.dotLayer = mkNode('dots', this.node, L.picSize, L.picSize);
-        this.coreLayer = mkNode('cores', this.node, L.picSize, L.picSize);
+        this.shineLayer = mkNode('shines', this.node, L.picSize, L.picSize);
     }
 
     /** Moves and sizes the frame after Layout.fit(). */
@@ -52,7 +52,7 @@ export class PictureView {
         this.dot = this.layout.picSize / Math.max(m.W, m.H);
         clearChildren(this.glowLayer);
         clearChildren(this.dotLayer);
-        clearChildren(this.coreLayer);
+        clearChildren(this.shineLayer);
         this.beads = [];
         this.shown = [];
         this.lit = [];
@@ -60,7 +60,7 @@ export class PictureView {
         const c = this.dot;
         for (const p of m.px) {
             const pos = this.local(p);
-            this.beads.push(spr(this.dotLayer, 'dot', c * 0.42, c * 0.42, pos.x, pos.y));
+            this.beads.push(spr(this.dotLayer, 'dot', c * 0.72, c * 0.72, pos.x, pos.y));
             this.shown.push(-1);
             this.lit.push(false);
             this.rowLeft[p.y]++;
@@ -87,7 +87,7 @@ export class PictureView {
             const b = this.beads[i];
             if (!b || !b.node.isValid) return;
             tween(b.node).delay((p.x + m.H - 1 - p.y) * step)
-                .to(0.12, { scale: new Vec3(1.6, 1.6, 1) }, { easing: 'sineOut' })
+                .to(0.12, { scale: new Vec3(1.3, 1.3, 1) }, { easing: 'sineOut' })
                 .to(0.24, { scale: new Vec3(1, 1, 1) }, { easing: 'sineIn' })
                 .start();
         });
@@ -121,24 +121,29 @@ export class PictureView {
             this.shown[i] = st;
             const s = this.beads[i], col = m.pal[p.c], ui = s.node.getComponent(UITransform)!;
             if (st === LIT) {
-                ui.setContentSize(c * 0.8, c * 0.8);
-                s.color = mixHex(col, '#ffffff', 0.12);
+                ui.setContentSize(c * 0.98, c * 0.98);
+                s.color = hex(col);
                 const at = new Vec3(ox + (p.x + 0.5) * c, oy - (p.y + 0.5) * c, 0);
-                const halo = spr(this.glowLayer, 'glow', c * 2.1, c * 2.1, at.x, at.y, hex(col, 150)).node;
-                const k = hex(col), dark = k.r * 0.3 + k.g * 0.59 + k.b * 0.11 < 80;   // night-sky colours glow softly
-                spr(this.coreLayer, 'core', c * 0.42, c * 0.42, at.x, at.y, mixHex(col, '#ffffff', dark ? 0.35 : 0.75, dark ? 110 : 220));
+                const k = hex(col), dark = k.r * 0.3 + k.g * 0.59 + k.b * 0.11 < 80;   // night-sky colours: just the bead
+                let halo: Node | null = null;
+                if (!dark) {
+                    halo = spr(this.glowLayer, 'glow', c * 1.7, c * 1.7, at.x, at.y, hex(col, 72)).node;
+                    spr(this.shineLayer, 'dot', c * 0.34, c * 0.34, at.x - c * 0.14, at.y + c * 0.15, mixHex(col, '#ffffff', 0.5, 140));
+                }
                 if (was >= 0) {            // just landed: a little flash
-                    halo.setScale(1.7, 1.7, 1);
-                    tween(halo).to(0.35, { scale: new Vec3(1, 1, 1) }, { easing: 'sineOut' }).start();
+                    if (halo) {
+                        halo.setScale(1.7, 1.7, 1);
+                        tween(halo).to(0.35, { scale: new Vec3(1, 1, 1) }, { easing: 'sineOut' }).start();
+                    }
                     s.node.setScale(1.5, 1.5, 1);
                     tween(s.node).to(0.25, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
                 }
             } else if (st === AWAKE) {
-                ui.setContentSize(c * 0.58, c * 0.58);
-                s.color = mixHex(col, '#0b1030', 0.3);
+                ui.setContentSize(c * 0.84, c * 0.84);
+                s.color = mixHex(col, '#0b1030', 0.25);
             } else {
-                ui.setContentSize(c * 0.42, c * 0.42);
-                s.color = mixHex(col, '#0b1030', 0.62, 220);
+                ui.setContentSize(c * 0.72, c * 0.72);
+                s.color = mixHex(col, '#0b1030', 0.5);
             }
         }
     }
