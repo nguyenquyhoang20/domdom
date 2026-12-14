@@ -70,6 +70,12 @@ test('bình không vắt qua hàng không có màu của nó', () => withLevel([
     assert.deepStrictEqual(g.board.filter(t => t && t.c === 'a').map(t => t.n), [4, 4]); }));
 test('cắt bình theo đoạn vẫn không quá 60 bình', () => withLevel(Array.from({ length: 130 }, (_, y) => y % 2 ? 'y' : 'x'), g => {
     const jars = g.board.filter(Boolean); assert.strictEqual(jars.length, 60); assert.strictEqual(jars.reduce((n, t) => n + t.n, 0), 130); }));
+// the tutorial's script (view/Tutorial.ts): yellow jar, blue jar, King meter filled, then 3 jars of one colour call the King
+test('hướng dẫn tới được bài học Vua', () => { const { GameModel } = load('core/GameModel.js'), { TUTORIAL_LEVEL } = load('data/Levels.js'), g = new GameModel();
+    const jarOf = c => g.board.findIndex((b, k) => !!b && b.c === c && g.pickable(k)), wait = s => { for (let t = 0; t < s; t += 0.05) g.step(0.05); };
+    g.start(TUTORIAL_LEVEL); g.pick(jarOf('y')); wait(2); g.pick(jarOf('.')); wait(1.3); g.charge = g.chargeNeed;
+    const c = g.kingLessonColor(); assert.strictEqual(c, 'w');
+    const got = []; for (let n = 0; n < 3; n++) { got.push(g.pick(jarOf(c))); wait(0.35); } assert.deepStrictEqual(got, ['pad', 'pad', 'king']); });
 test('thắp 3 hàng một lúc', () => { const { GameModel } = load('core/GameModel.js'); const g = new GameModel(); g.start(4); assert.deepStrictEqual(g.windowRows(), [g.H - 1, g.H - 2, g.H - 3]); });
 
 test('nhân vật đứng trên đất, căn giữa', () => {

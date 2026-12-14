@@ -116,7 +116,7 @@ export class Tutorial {
 
     /** The three white jars: the first two wait on the pads, the third calls the King. */
     private kingJar(n: number) {
-        const c = this.kingColor(), k = c ? this.jarOf(c) : -1;
+        const c = this.host.model.kingLessonColor(), k = c ? this.jarOf(c) : -1;
         if (k < 0) { this.freePlay(); return; }
         const name = colorName(c!);
         const text = [
@@ -165,22 +165,5 @@ export class Tutorial {
     private jarOf(c: string): number {
         const m = this.host.model;
         return m.board.findIndex((b, k) => !!b && b.c === c && m.pickable(k));
-    }
-
-    /**
-     * Colour for the King lesson: 3 jars of it left in the cabinet, none of its dots in the 2 awake rows (so its
-     * jars wait on the pads instead of emptying), preferring white.
-     */
-    private kingColor(): string | null {
-        const m = this.host.model;
-        const awake = new Set<string>();
-        for (const y of m.windowRows()) for (let x = 0; x < m.W; x++) { const p = m.px[y * m.W + x]; if (!p.f) awake.add(p.c); }
-        const onPads: { [c: string]: number } = {};
-        m.pads.forEach(s => { if (s) onPads[s.c] = (onPads[s.c] || 0) + 1; });
-        const left: { [c: string]: number } = {};
-        m.board.forEach(b => { if (b) left[b.c] = (left[b.c] || 0) + 1; });
-        const ok = (c: string) => !awake.has(c) && (left[c] || 0) + (onPads[c] || 0) >= m.kingSize;
-        if (ok('w')) return 'w';
-        return Object.keys(left).find(ok) || null;
     }
 }

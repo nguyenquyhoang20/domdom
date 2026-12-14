@@ -287,6 +287,22 @@ export class GameModel {
         return out;
     }
 
+    /**
+     * Colour for the tutorial's King lesson: 3 jars of it left in the cabinet, and fewer of its dots in the awake rows than
+     * its smallest jar holds (so its jars wait on the pads instead of emptying), preferring white. null if no colour fits.
+     */
+    kingLessonColor(): string | null {
+        const awake: { [c: string]: number } = {};
+        for (const y of this.windowRows()) for (let x = 0; x < this.W; x++) { const p = this.px[y * this.W + x]; if (!p.f) awake[p.c] = (awake[p.c] || 0) + 1; }
+        const onPads: { [c: string]: number } = {};
+        this.pads.forEach(s => { if (s) onPads[s.c] = (onPads[s.c] || 0) + 1; });
+        const left: { [c: string]: number } = {}, smallest: { [c: string]: number } = {};
+        this.board.forEach(b => { if (b) { left[b.c] = (left[b.c] || 0) + 1; smallest[b.c] = Math.min(smallest[b.c] || Infinity, b.n); } });
+        const ok = (c: string) => (awake[c] || 0) < (smallest[c] || 0) && (left[c] || 0) + (onPads[c] || 0) >= this.kingSize;
+        if (ok('w')) return 'w';
+        return Object.keys(left).find(ok) || null;
+    }
+
     /** Can the player summon a King right now by tapping some jar on the board? */
     canKing(): boolean {
         const pairs = this.pairColors();
