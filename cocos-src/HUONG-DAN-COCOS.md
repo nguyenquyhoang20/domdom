@@ -1,8 +1,8 @@
 # Đom Đóm – Cocos Creator 3.8 (TypeScript)
 
-Đây là game cuộn len đã đổi chủ đề. Người chơi chạm **lọ đom đóm**, lọ lên **bệ thả**, rồi đom đóm bay ra **thắp sáng bức tranh đêm** từ dưới lên. Luật chơi giữ nguyên: chỉ thắp được **2 hàng đang sáng**, và bệ đầy mà không lọ nào thắp được thì thua.
+Đây là game cuộn len đã đổi chủ đề. Người chơi chạm **lọ đom đóm**, lọ lên **bệ thả**, rồi đom đóm bay ra **thắp sáng bức tranh đêm** từ dưới lên. Đom đóm chỉ thắp được **3 hàng đang sáng** (3 hàng dưới cùng chưa xong); bệ đầy mà không lọ nào thắp được thì thua.
 
-Có sẵn: 4 tranh gốc (Đèn lồng, Mèo đêm, Trăng khuyết, Nhà trong đêm), lặp lại và khó dần; lọ phủ vải "?"; lọ bị dây leo quấn; xu, sao, bản đồ màn và quà mỗi ngày.
+Có sẵn: 100 màn khó dần (4 tranh gốc và 48 chủ đề vẽ tay, mỗi chủ đề một tranh đơn và một tranh cảnh); lọ phủ vải "?"; lọ bị dây leo quấn; xu, sao, bản đồ màn và quà mỗi ngày.
 Mọi hình ảnh đều vẽ bằng code (Graphics + Label), **không cần file ảnh nào**.
 
 ## Các file code
@@ -19,9 +19,12 @@ assets/scripts/
 │  ├─ GameModel.ts       tạo màn, chạm lọ, đom đóm bay, Đom Đóm Chúa, thắng/thua
 │  └─ Types.ts           kiểu dữ liệu: điểm tranh, lọ, bệ, trạng thái
 ├─ data/
-│  ├─ Levels.ts          danh sách 100 màn: 4 tranh vẽ tay (mỗi ký tự = 1 điểm sáng) + 96 tranh vẽ bằng code
-│  ├─ Pictures.ts        48 chủ đề tranh vẽ bằng code, mỗi chủ đề có bản đơn giản và bản "cảnh" chi tiết
-│  ├─ PixelArt.ts        bút vẽ tranh điểm: hình tròn, đa giác, đường, ngôi sao, sóng…
+│  ├─ Levels.ts          danh sách 100 màn: 4 tranh gốc (mỗi ký tự = 1 điểm sáng) + 96 tranh từ 48 chủ đề vẽ tay
+│  ├─ SubjectArt.ts      gom 48 chủ đề; thứ tự màn PLAIN_ORDER (Màn 5–52) và SCENE_ORDER (Màn 53–100)
+│  ├─ sprites/           SpritesA–D.ts: nét vẽ từng chủ đề (nhân vật + tranh đơn + tranh cảnh), 12 chủ đề mỗi file
+│  ├─ Sprite.ts          dựng nhân vật từ các lớp: lật gương nửa trái, viền đen 1 điểm
+│  ├─ Scene.ts           bảng màu đêm dùng chung (NIGHT), trời sao, trăng, mặt đất, đặt nhân vật lên đất
+│  ├─ PixelArt.ts        bút vẽ nền và cảnh: hình tròn, đa giác, đường, sóng…
 │  └─ Difficulty.ts      bảng độ khó từng màn
 ├─ services/
 │  ├─ Save.ts            lưu xu, sao, màn đã mở, chuỗi quà ngày, cài đặt âm thanh và ngôn ngữ (trên máy)
@@ -54,10 +57,29 @@ assets/scripts/
 - Muốn đổi độ khó từng màn, sửa trong `data/Difficulty.ts`.
 
 **Màn chơi và tranh:** game có 100 màn, chia 10 chặng, mỗi chặng 10 màn.
-- Màn 1–4 là 4 tranh vẽ tay trong `HAND_DRAWN` (`data/Levels.ts`).
-- Màn 5–52: 48 chủ đề ở bản đơn giản. Màn 53–100: cùng 48 chủ đề ở bản "cảnh" (thêm trăng, nước, cây…).
-- Mỗi chặng tranh to hơn và nhiều chi tiết hơn: từ 15×15 điểm (chặng 1) đến 28×28 điểm (chặng 10), xem `TIER_SIZE`.
-- Thêm hoặc sửa chủ đề trong `data/Pictures.ts` (hàm `draw` vẽ bằng `Pix` trong `PixelArt.ts`, toạ độ từ 0 đến 1). Thứ tự màn nằm ở `PLAIN_ORDER` và `SCENE_ORDER`. Sửa tranh xong thì chạy lại bot cân bằng (mục bên dưới).
+- Màn 1–4 là 4 tranh gốc trong `HAND_DRAWN` (`data/Levels.ts`).
+- Màn 5–52: 48 chủ đề ở bản đơn (nhân vật to giữa tranh). Màn 53–100: cùng 48 chủ đề ở bản "cảnh" (thêm trăng, nước, cây…).
+- Mỗi chặng tranh to hơn: 20, 21, 22, 24, 25, 26, 28, 30, 33, 36 điểm mỗi cạnh (`TIER_SIZE` trong `Levels.ts`).
+- Mọi chủ đề đều vẽ tay; kiểm tra "cả 48 chủ đề đều vẽ tay" báo lỗi nếu một màn thiếu tranh.
+
+**Vẽ một chủ đề** (trong `data/sprites/SpritesA–D.ts`, mỗi chủ đề là một `SubjectArt`):
+- **Nhân vật** (`sprite`) là danh sách lớp, lớp sau đè lớp trước. Mỗi ký tự là một điểm, dấu cách là trong suốt.
+  - `half`: chỉ vẽ nửa trái, game tự lật gương nửa phải. Mọi hàng của `half` phải dài bằng nhau.
+  - `rows`: vẽ đủ cả hàng (cho vật không đối xứng).
+  - `at: [x, y]`: chỗ đặt lớp trong nhân vật.
+  - `edits: [[x, y, 'ký tự'], …]`: sửa từng điểm sau khi lật gương (ví dụ để đốm sáng hai mắt cùng lệch trái).
+  - Mỗi lớp tự có viền đen `k` 1 điểm (4 phía, không viền góc), viền này cắt vào lớp phía sau. `bare: true` bỏ viền (râu, dây, nan xe).
+- **Màu:** `pal` là màu riêng của chủ đề. Màu nền dùng chung lấy từ `NIGHT` trong `Scene.ts`: `. , ;` trời ba dải, `* @` sao và trăng, `_ -` cỏ, `~ ^` nước, `=` tuyết, `:` cát, `k` viền. Mọi cặp màu trong một tranh phải khác xa nhau (deltaE ≥ 20), và trăng `@` chỉ được giáp trời hoặc sao.
+- **Cỡ nhân vật** (tính cả viền): ở tranh đơn, cạnh dài nhất từ 70% cạnh tranh đến cạnh tranh trừ 2 (tranh 25 điểm: 18–23); ở tranh cảnh, ít nhất nửa cạnh tranh. Nhân vật không được lọt ra ngoài tranh.
+- **Tranh đơn:** mặc định nhân vật đứng giữa trên mặt đất `ground` dưới trời sao (`plainPicture`). Chủ đề không đứng trên đất (cá dưới nước…) tự vẽ trong `plain()`.
+- **Tranh cảnh:** hàm `scene()` tự vẽ nền rồi đặt nhân vật (`placeMain`, `standAt`).
+- Code dưới `data/` không được import `cc` và chỉ dùng hàm có từ ES2015 (không `padEnd`, `includes`, `Object.values`…), vì bot và kiểm tra chạy nó trong Node.
+
+**Kiểm tra và xem tranh** (cần Node.js):
+- `node tools/picture-test.js`: kiểm mọi luật trên (lưới đúng cỡ, đủ màu, màu khác xa, nhân vật đủ to và không bị cắt, trăng không bị che, tủ lọ không tràn…).
+- `node tools/picture-sheet.js <ảnh.png> [--cols=N] <số màn…>`: vẽ các màn đã thắp hết vào một ảnh, ví dụ `node tools/picture-sheet.js nhom.png --cols=6 41 42 43`.
+- **Gửi người dùng duyệt:** vẽ xong một nhóm chủ đề thì dựng một ảnh gồm cả bản đơn và bản cảnh của nhóm, lưu trong `docs/superpowers/specs/tranh-ro/` (như `nhom-A.png`), gửi ảnh đó và chờ người dùng duyệt rồi mới làm nhóm sau. Ảnh tổng cả 96 màn: `tat-ca-1.png` … `tat-ca-4.png`.
+- Sửa tranh xong thì chạy lại bot cân bằng (mục "Cân bằng độ khó").
 - Tên màn có 2 thứ tiếng: `name` (tiếng Việt) và `en` (tiếng Anh).
 
 **Ngôn ngữ:** người chơi đổi Tiếng Việt / English trong Cài đặt. Người chơi mới được chọn sẵn theo ngôn ngữ của máy. Chữ mới trên màn hình viết dạng `L('Chơi lại', 'Replay')` (import `L` từ `services/I18n.ts`).
@@ -120,6 +142,7 @@ Project thật dùng ảnh thay cho hình vẽ bằng code:
 
 - **Đom Đóm Chúa:** 3 lọ cùng màu trên bệ hợp lại, thắp ngay mọi điểm của chúng và giải phóng bệ. Chúa phải được **nạp**: vòng vương miện bên phải tranh (phía dưới) đầy dần khi đom đóm thắp tranh. Nếu Chúa lúc nào cũng dùng được thì game gần như không thể thua.
 - **Màn khó:** màn 5, 10, 15… có vòng đỏ và nhãn "KHÓ" trên bản đồ, thắng lần đầu được thêm 20 xu. Màn ngay sau màn khó dễ thở hơn.
+- **Cách chia lọ** (`GameModel.start`): điểm mỗi màu được chia thành lọ chừng bằng nhau, nhưng một lọ không bao giờ chứa điểm ở hai phía của một hàng thiếu màu đó (ví dụ phần dưới và phần trên nhân vật, cách nhau dải trời). Nếu không, lọ đó phải đứng chờ trên bệ suốt dải trời và làm kẹt bệ. Cách chia này có thể thêm lọ, tối đa 60 lọ một màn.
 - **Bảng `TUNED` trong `Difficulty.ts`:** ghi cho từng màn 1–100 ba thông số.
   - **độ xáo:** lọ cần dùng có thể bị vùi xa đến đâu.
   - **số bệ.**
@@ -131,7 +154,7 @@ Project thật dùng ảnh thay cho hình vẽ bằng code:
   - Không nhân 1,5 lần thẳng vào số lọ hay độ xáo, vì 1,5^10 ≈ 58 lần sẽ không ai chơi nổi.
 - **Đo lại sau khi thêm hoặc sửa tranh** (cần Node.js):
   - `node tools/level-bot.js report 1 100`: tỉ lệ thắng từng màn của 3 kiểu người chơi.
-  - `node tools/level-bot.js calibrate 1 100 150`: dò lại thông số cho cả 100 màn (khoảng 40 giây), in ra bảng để chép vào `TUNED` trong `data/Difficulty.ts`.
+  - `node tools/level-bot.js calibrate 5 100 150`: dò lại thông số cho Màn 5–100 (khoảng 1 phút), in ra bảng để chép vào `TUNED` trong `data/Difficulty.ts` (giữ nguyên 4 hàng đầu của Màn 1–4). Mỗi màn chỉ 150 ván nên trung bình chặng có thể lệch 2–3 điểm do may rủi; đo lại chặng đó với 300–600 ván trước khi kết luận.
   - `tools/balance-bot.js` là bản chạy trong Console của Chrome (F12), dùng khi muốn đo ngay trên game đang mở.
 
   Bot chạy trên một bản luật chơi riêng (`core/GameModel.ts`), không vẽ gì và không đụng vào ván đang chơi. Nhờ vậy nó rất nhanh, khoảng 300 ván mỗi giây, nên có thể dùng 200–300 ván mỗi màn để kết quả ít dao động.
