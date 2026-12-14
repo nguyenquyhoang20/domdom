@@ -98,7 +98,7 @@ export class Screens {
             btns.push({ label: L(`+1 bệ (${PRICE_PAD} xu)`, `+1 pad (${PRICE_PAD} coins)`), primary: true, keep: true, onClick: close => { if (on.buyPad()) close(); } });
         }
         btns.push({ label: L('Chơi lại', 'Replay'), primary: !canBuy, onClick: () => on.replay() });
-        this.modals.show(L('Hết chỗ trên bệ!', 'Out of pads!'), L('Các lọ trên bệ không còn điểm nào để thắp\nở 2 hàng đang sáng, và chưa gọi được\nĐom Đóm Chúa để giải phóng bệ.', 'The jars on the pads have nothing left to light\nin the 2 glowing rows, and the Firefly King\nis not ready to free the pads.'), btns, 450,
+        this.modals.show(L('Hết chỗ trên bệ!', 'Out of pads!'), L('Các lọ trên bệ không còn điểm nào để thắp\nở 3 hàng đang sáng, và chưa gọi được\nĐom Đóm Chúa để giải phóng bệ.', 'The jars on the pads have nothing left to light\nin the 3 glowing rows, and the Firefly King\nis not ready to free the pads.'), btns, 450,
             undefined, { onBack: close => { close(); on.map(); } });
     }
 

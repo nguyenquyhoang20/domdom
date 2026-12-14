@@ -238,7 +238,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         if (m.hard) {
             this.toaster.show(L(`MÀN KHÓ!  ·  ${m.name}\nThắng lần đầu: thêm ${HARD_BONUS} xu.`, `HARD LEVEL!  ·  ${m.nameEn}\nFirst win: ${HARD_BONUS} bonus coins.`), 3, 'tip');
         } else if (i === 0) {
-            this.toaster.show(L('Chạm lọ sáng ở hàng trên cùng.\nĐom đóm bay lên thắp các điểm\ncùng màu ở 2 hàng đang sáng.', 'Tap a bright jar in the top row.\nIts fireflies light the dots of\ntheir colour in the 2 glowing rows.'), 4.5, 'tip');
+            this.toaster.show(L('Chạm lọ sáng ở hàng trên cùng.\nĐom đóm bay lên thắp các điểm\ncùng màu ở 3 hàng đang sáng.', 'Tap a bright jar in the top row.\nIts fireflies light the dots of\ntheir colour in the 3 glowing rows.'), 4.5, 'tip');
         } else if (!getSave().hasSeen('king')) {
             this.toaster.show(L(`${m.name}\nMẹo: khi vương miện sáng lên,\nđưa 3 lọ cùng màu lên bệ\nđể gọi Đom Đóm Chúa!`, `${m.nameEn}\nTip: when the crown lights up,\nput 3 jars of one colour on the pads\nto call the Firefly King!`), 3.6, 'tip');
         } else {

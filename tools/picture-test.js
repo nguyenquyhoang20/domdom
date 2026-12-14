@@ -60,6 +60,18 @@ test('nhân vật đủ to', () => { const { buildLevel, TIER_SIZE } = lv(); for
 test('trăng không bị che', () => { const ok = '@.,;*'; lv().LEVELS.forEach((l, i) => l.art.forEach((r, y) => { for (let x = 0; x < r.length; x++) { if (r[x] !== '@') continue;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (l.art[y + dy] || '')[x + dx]; assert.ok(n === undefined || ok.indexOf(n) >= 0, `Màn ${i + 1} trăng bị che ở ${x},${y}`); } } })); });
 test('tủ lọ không tràn', () => { const { GameModel } = load('core/GameModel.js'); const g = new GameModel(); for (let i = 0; i < 100; i++) { g.start(i); const n = g.board.filter(Boolean).length; assert.ok(n <= 64, `Màn ${i + 1}: ${n} lọ`); } });
+// a made-up level, for testing how the model cuts jars
+function withLevel(art, fn) {
+    const { GameModel } = load('core/GameModel.js'), old = GameModel.level;
+    GameModel.level = () => ({ name: 'thử', en: 'test', jars: 1, pal: { a: '#ff0000', b: '#00ff00', x: '#0000ff', y: '#ffff00' }, art });
+    try { const g = new GameModel(); g.start(0, { jars: 1, noise: 0, pads: 7, hidden: 0, vines: 0, kingCharge: 999, kingStart: 0, hard: false }); fn(g); } finally { GameModel.level = old; }
+}
+test('bình không vắt qua hàng không có màu của nó', () => withLevel(['aaaa', 'bbbb', 'aaaa'], g => {
+    assert.deepStrictEqual(g.board.filter(t => t && t.c === 'a').map(t => t.n), [4, 4]); }));
+test('cắt bình theo đoạn vẫn không quá 60 bình', () => withLevel(Array.from({ length: 130 }, (_, y) => y % 2 ? 'y' : 'x'), g => {
+    const jars = g.board.filter(Boolean); assert.strictEqual(jars.length, 60); assert.strictEqual(jars.reduce((n, t) => n + t.n, 0), 130); }));
+test('thắp 3 hàng một lúc', () => { const { GameModel } = load('core/GameModel.js'); const g = new GameModel(); g.start(4); assert.deepStrictEqual(g.windowRows(), [g.H - 1, g.H - 2, g.H - 3]); });
+
 test('nhân vật đứng trên đất, căn giữa', () => {
     const { buildSprite } = load('data/Sprite.js'), { Pix } = load('data/PixelArt.js'), { placeMain } = load('data/Scene.js');
     const p = new Pix(20, '.'), img = buildSprite([{ rows: ['xx', 'xx'] }]);   // 4x4 with its outline

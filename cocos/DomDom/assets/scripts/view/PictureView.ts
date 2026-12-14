@@ -1,5 +1,5 @@
 import { Node, Sprite, UITransform, Vec3, tween } from 'cc';
-import { COLOR } from '../config/GameConfig';
+import { COLOR, WINDOW_ROWS } from '../config/GameConfig';
 import { GameModel } from '../core/GameModel';
 import { Px } from '../core/Types';
 import { spr } from './Art';
@@ -9,7 +9,7 @@ import { clearChildren, hex, mixHex, mkNode } from './Widgets';
 const ASLEEP = 0, AWAKE = 1, LIT = 2;
 
 /**
- * The night picture in its wooden frame: one bead per dot, drawn asleep (small, dimmed), awake (in the 2 rows being
+ * The night picture in its wooden frame: one bead per dot, drawn asleep (small, dimmed), awake (in the 3 rows being
  * lit, under a soft band of light) or lit (nearly touching its neighbours, true colour, a soft halo and a shine).
  */
 export class PictureView {
@@ -32,7 +32,7 @@ export class PictureView {
         const L = layout;
         this.node = mkNode('pic', parent, L.frame, L.frame, 0, L.picY);
         this.frame = spr(this.node, 'frame', L.frame, L.frame);
-        this.bands = [0, 1].map(() => spr(this.node, 'band', L.picSize + 24, 20, 0, 0, hex(COLOR.firefly, 70)));
+        this.bands = Array.from({ length: WINDOW_ROWS }, () => spr(this.node, 'band', L.picSize + 24, 20, 0, 0, hex(COLOR.firefly, 70)));
         this.glowLayer = mkNode('glow', this.node, L.picSize, L.picSize);
         this.dotLayer = mkNode('dots', this.node, L.picSize, L.picSize);
         this.shineLayer = mkNode('shines', this.node, L.picSize, L.picSize);

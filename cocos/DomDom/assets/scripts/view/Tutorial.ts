@@ -91,7 +91,7 @@ export class Tutorial {
 
     private explainPicture() {
         this.show({
-            text: L('Đom đóm bay lên, thắp các điểm\ncùng màu ở 2 hàng đang sáng\n(dưới cùng của bức tranh).', 'The fireflies fly up and light\ndots of their colour in the 2\nglowing rows (the bottom of the picture).'),
+            text: L('Đom đóm bay lên, thắp các điểm\ncùng màu ở 3 hàng đang sáng\n(dưới cùng của bức tranh).', 'The fireflies fly up and light\ndots of their colour in the 3\nglowing rows (the bottom of the picture).'),
             hole: this.host.pictureRect(), tapHint: true, run: true,
             onTap: () => this.tapJar('.', () => this.explainPads(), L('Nền trời cũng là một màu.\nChạm lọ xanh này.', 'The sky is a colour too.\nTap this blue jar.'), 0.15),
         });

@@ -14,7 +14,7 @@ export type ToastKind = 'now' | 'tip' | 'must';
 
 interface Item { msg: string; dur: number; kind: ToastKind; waited: number; }
 
-/** Which half of the picture is free of the 2 rows being lit. */
+/** Which half of the picture is free of the 3 rows being lit. */
 export type ToastZone = 'top' | 'bottom';
 
 /** One short message at a time over the half of the picture that is not being lit; tap it to dismiss it. */

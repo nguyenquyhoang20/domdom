@@ -10,7 +10,7 @@ export const DESIGN_H = 1280;
 /** Most pads ever shown: the free ones plus one that can be bought with coins. */
 export const MAX_PADS = 8;
 /** Picture rows that are "awake" at once: normal fireflies only light dots in these rows. */
-export const WINDOW_ROWS = 2;
+export const WINDOW_ROWS = 3;
 /** Seconds between two fireflies leaving the same jar (one game tick). */
 export const TICK = 0.085;
 /** Seconds a firefly flies from its pad to its dot. */

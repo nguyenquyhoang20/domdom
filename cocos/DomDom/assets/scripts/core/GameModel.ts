@@ -14,6 +14,50 @@ import { GameState, Jar, PadJar, Px } from './Types';
 // FireflyGame listens to the model (GameListener) to draw. Balance bots (tools/level-bot.js) drive a
 // second, silent instance thousands of times.
 
+/** Most jars a level may have when its colours are cut into runs (the cabinet holds 8 x 8). */
+const MAX_JARS = 60;
+
+/** Jars a run of n dots is cut into. */
+function jarsFor(n: number, cap: number): number { return Math.max(1, Math.round(n / cap)); }
+
+/**
+ * Cuts the dots of each colour (in lighting order) into runs that never jump over a picture row without that colour:
+ * a jar never holds dots on both sides of, say, a band of sky, so it never waits on a pad while that band is lit.
+ * When that makes more jars than the level's own count (or MAX_JARS, if more), the two smallest neighbouring runs of
+ * one colour are joined until it fits.
+ */
+function colourRuns(byColor: { [c: string]: Px[] }, cap: number, jars: number): Array<{ c: string; from: number; to: number }> {
+    const runs: Array<{ c: string; from: number; to: number }> = [];
+    let limit = 0;
+    for (const c of Object.keys(byColor)) {
+        const arr = byColor[c];
+        limit += jarsFor(arr.length, cap);
+        let from = 0;
+        while (from < arr.length) {
+            let to = from + 1;
+            while (to < arr.length && arr[to - 1].y - arr[to].y < 2) to++;
+            runs.push({ c, from, to });
+            from = to;
+        }
+    }
+    limit = Math.max(limit, jars, MAX_JARS);
+    const size = (r: { from: number; to: number }) => r.to - r.from;
+    let count = runs.reduce((n, r) => n + jarsFor(size(r), cap), 0);
+    while (count > limit) {
+        let best = -1;
+        for (let q = 0; q + 1 < runs.length; q++) {
+            if (runs[q].c !== runs[q + 1].c) continue;
+            if (best < 0 || size(runs[q]) + size(runs[q + 1]) < size(runs[best]) + size(runs[best + 1])) best = q;
+        }
+        if (best < 0) break;
+        const A = runs[best], B = runs[best + 1];
+        count += jarsFor(B.to - A.from, cap) - jarsFor(size(A), cap) - jarsFor(size(B), cap);
+        A.to = B.to;
+        runs.splice(best + 1, 1);
+    }
+    return runs;
+}
+
 /** A King firefly was summoned: which jars fused, and the dots it lights. */
 export interface KingSummon {
     color: string;
@@ -145,20 +189,19 @@ export class GameModel {
         this.total = this.px.length;
         this.filled = 0;
 
-        // split each colour into jars; jars needed early are placed near the top of the board,
+        // split each colour into jars of about `cap` dots; jars needed early are placed near the top of the board,
         // shuffled by up to `noise` picture rows
         const cap = Math.max(2, Math.round(this.total / d.jars));
         const byColor: { [c: string]: Px[] } = {};
         order.forEach(p => (byColor[p.c] = byColor[p.c] || []).push(p));
         const list: Array<{ c: string; n: number; key: number }> = [];
-        for (const c of Object.keys(byColor)) {
-            const arr = byColor[c];
-            const k = Math.max(1, Math.round(arr.length / cap));
-            const base = Math.floor(arr.length / k), extra = arr.length % k;
-            let idx = 0;
+        for (const run of colourRuns(byColor, cap, d.jars)) {
+            const arr = byColor[run.c], len = run.to - run.from, k = jarsFor(len, cap);
+            const base = Math.floor(len / k), extra = len % k;
+            let idx = run.from;
             for (let j = 0; j < k; j++) {
                 const size = base + (j < extra ? 1 : 0);
-                list.push({ c, n: size, key: arr[idx].o + Math.random() * this.W * d.noise });
+                list.push({ c: run.c, n: size, key: arr[idx].o + Math.random() * this.W * d.noise });
                 idx += size;
             }
         }
