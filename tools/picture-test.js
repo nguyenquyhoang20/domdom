@@ -51,6 +51,7 @@ test('tối đa 16 màu', () => { lv().LEVELS.forEach((l, i) => assert.ok(Object
 test('deltaE đo đúng', () => { assert.ok(Math.abs(deltaE('#000000', '#ffffff') - 100) < 0.01); assert.strictEqual(deltaE('#4cb060', '#4cb060'), 0); });
 test('màu trong một tranh khác xa nhau', () => { const { LEVELS, buildLevel } = lv(); for (let i = 0; i < 100; i++) { if (i >= 4 && !buildLevel(i).stats.hand) continue; const p = LEVELS[i].pal, ks = Object.keys(p);
     for (let a = 0; a < ks.length; a++) for (let b = a + 1; b < ks.length; b++) assert.ok(deltaE(p[ks[a]], p[ks[b]]) >= 20, `Màn ${i + 1}: '${ks[a]}' và '${ks[b]}' quá giống (${deltaE(p[ks[a]], p[ks[b]]).toFixed(1)})`); } });
+test('cả 48 chủ đề đều vẽ tay', () => { const { buildLevel } = lv(); for (let i = 4; i < 100; i++) assert.ok(buildLevel(i).stats.hand, `Màn ${i + 1}`); });
 test('tranh giống hệt mỗi lần dựng', () => { const { buildLevel } = lv(); for (let i = 4; i < 100; i++) assert.deepStrictEqual(buildLevel(i).def.art, buildLevel(i).def.art); });
 test('đủ tên hai thứ tiếng', () => { lv().LEVELS.forEach((l, i) => { assert.ok(l.name.trim(), `Màn ${i + 1}`); assert.ok(l.en.trim(), `Màn ${i + 1}`); }); });
 test('không sprite nào bị cắt', () => { const { buildLevel } = lv(); for (let i = 4; i < 100; i++) { const s = buildLevel(i).stats; if (s.hand) assert.strictEqual(s.clipped, 0, `Màn ${i + 1}`); } });

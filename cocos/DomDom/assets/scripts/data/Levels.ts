@@ -1,16 +1,14 @@
 import { Pix } from './PixelArt';
-import { PLAIN_ORDER, SCENE_ORDER, SHARED, SUBJECTS } from './Pictures';
 import { NIGHT, plainPicture } from './Scene';
 import { buildSprite } from './Sprite';
-import { ART } from './SubjectArt';
+import { ART, PLAIN_ORDER, SCENE_ORDER } from './SubjectArt';
 
 // Level data for "Đom Đóm" – every picture is pixel art: one character = one dot to light up.
 // pal maps each character to a colour. Rows may be any length; short rows repeat their last char.
 //
 // 100 levels in 10 tiers of 10. Màn 1-4 are the original hand-drawn pictures; the others show the 48 hand-drawn
 // subjects of SubjectArt.ts: first every subject on its own, then every subject as a fuller scene. Each tier draws
-// its pictures bigger (more dots), from 20 x 20 in tier 1 to 36 x 36 in tier 10. Subjects not redrawn yet still
-// come from the old drawing code (Pictures.ts).
+// its pictures bigger (more dots), from 20 x 20 in tier 1 to 36 x 36 in tier 10.
 
 export interface LevelDef {
     name: string;
@@ -156,10 +154,10 @@ export interface LevelStats {
 
 const ORDER: Array<[string, boolean]> = PLAIN_ORDER.map(k => [k, false] as [string, boolean]).concat(SCENE_ORDER.map(k => [k, true] as [string, boolean]));
 
-/** Keeps the characters a picture uses, each with its colour: the subject's own first, then the shared ones. */
-function usedColours(art: string[], own: { [ch: string]: string }, shared: { [ch: string]: string }): { [ch: string]: string } {
+/** Keeps the characters a picture uses, each with its colour: the subject's own first, then the night ones. */
+function usedColours(art: string[], own: { [ch: string]: string }): { [ch: string]: string } {
     const used: { [ch: string]: string } = {};
-    for (const row of art) for (const ch of row) if (!used[ch]) used[ch] = own[ch] || shared[ch] || '#ff00ff';
+    for (const row of art) for (const ch of row) if (!used[ch]) used[ch] = own[ch] || NIGHT[ch] || '#ff00ff';
     return used;
 }
 
@@ -170,21 +168,13 @@ export function buildLevel(i: number): { def: LevelDef; stats: LevelStats } {
     const N = TIER_SIZE[Math.floor(i / 10)], seed = 1000 + i * 37, p = new Pix(N);
     const jars = Math.min(52, Math.max(20, Math.round((N * N) / 6)));
     const art = ART[key];
-    if (art) {
-        const main = buildSprite(art.sprite);
-        const clipped = scene ? art.scene(p, main, seed) : art.plain ? art.plain(p, main, seed) : plainPicture(p, art.ground, main, seed);
-        const rows = p.rows();
-        return {
-            def: { name: scene ? art.vi2 : art.vi, en: scene ? art.en2 : art.en, jars, pal: usedColours(rows, art.pal, NIGHT), art: rows },
-            stats: { clipped, mainSize: Math.max(main.w, main.h), scene, hand: true },
-        };
-    }
-    const sub = SUBJECTS[key];
-    const own = sub.draw(p, Math.floor(i / 10) / 9, scene, seed);
+    if (!art) throw new Error(`No drawing for subject "${key}"`);
+    const main = buildSprite(art.sprite);
+    const clipped = scene ? art.scene(p, main, seed) : art.plain ? art.plain(p, main, seed) : plainPicture(p, art.ground, main, seed);
     const rows = p.rows();
     return {
-        def: { name: scene ? sub.vi2 : sub.vi, en: scene ? sub.en2 : sub.en, jars, pal: usedColours(rows, own, SHARED), art: rows },
-        stats: { clipped: 0, mainSize: 0, scene, hand: false },
+        def: { name: scene ? art.vi2 : art.vi, en: scene ? art.en2 : art.en, jars, pal: usedColours(rows, art.pal), art: rows },
+        stats: { clipped, mainSize: Math.max(main.w, main.h), scene, hand: true },
     };
 }
 

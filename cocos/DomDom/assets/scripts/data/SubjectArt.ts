@@ -30,3 +30,21 @@ export interface SubjectArt {
 
 export const ART: { [key: string]: SubjectArt } = {};
 for (const group of [ART_A, ART_B, ART_C, ART_D]) for (const key in group) ART[key] = group[key];
+
+/** Order of the plain pictures (roughly simple to complex): Màn 5–52. */
+export const PLAIN_ORDER = [
+    'star', 'heart', 'mushroom', 'kite', 'apple', 'candle', 'goldfish', 'lotus', 'pine', 'ladybug',
+    'rabbit', 'mooncake', 'lantern', 'bell', 'firefly', 'frog', 'sailboat', 'mountains', 'butterfly', 'snowman',
+    'umbrella', 'owl', 'penguin', 'whale', 'balloon', 'rocket', 'panda', 'jellyfish', 'campfire', 'turtle',
+    'saturn', 'clouds', 'fox', 'gem', 'snail', 'bloom', 'blossom', 'windmill', 'lighthouse', 'bicycle',
+    'koi', 'octopus', 'rainbow', 'cat', 'city', 'tree', 'pagoda', 'castle',
+];
+
+/** Order of the scene pictures: Màn 53–100. */
+export const SCENE_ORDER = [
+    'star', 'heart', 'kite', 'apple', 'mushroom', 'candle', 'ladybug', 'lotus', 'goldfish', 'pine',
+    'mooncake', 'bell', 'rabbit', 'frog', 'lantern', 'firefly', 'butterfly', 'umbrella', 'snowman', 'sailboat',
+    'mountains', 'penguin', 'owl', 'balloon', 'whale', 'rocket', 'panda', 'campfire', 'jellyfish', 'turtle',
+    'clouds', 'saturn', 'gem', 'fox', 'snail', 'bloom', 'windmill', 'blossom', 'bicycle', 'lighthouse',
+    'octopus', 'koi', 'rainbow', 'cat', 'tree', 'city', 'pagoda', 'castle',
+];
