@@ -97,18 +97,26 @@ export function roundButton(parent: Node, icon: string, size: number, x: number,
     return n;
 }
 
+/** The night blue the jars are dimmed towards. */
+const NIGHT_INK = '#0b1030';
+
 /**
  * A glass jar full of fireflies of one colour, standing on the bottom of an s x s cell, with the firefly count on a badge.
- * dim = the jar is out of reach (in the shadow at the back of the cabinet).
+ * The fireflies are a pile of beads like the lit beads of the picture: bright, with a halo and a shine, when the jar
+ * can be picked; dim = the jar is out of reach (in the shadow at the back of the cabinet). Night-sky colours get a thin
+ * white ring round each bead so they stay visible.
  */
 export function makeJar(parent: Node, color: string, s: number, count: number | null, dim = false): { node: Node; label: Label | null } {
     const n = mkNode('jar', parent, s, s);
     const jw = s * 0.86, jh = jw * 1.2, cy = -s / 2 + jh / 2;          // the jar picture has its shadow below the base
-    const col = hex(color), light = mixHex(color, '#ffffff', 0.12);
-    spr(n, 'glow', s * 1.3, s * 1.3, 0, cy - jh * 0.08, new Color(col.r, col.g, col.b, dim ? 25 : 120));
-    spr(n, 'jar_fill', jw, jh, 0, cy, dim ? shade(light, 0.32) : light);
-    spr(n, count !== null && count % 2 ? 'jar_bugs2' : 'jar_bugs', jw, jh, 0, cy, new Color(255, 255, 255, dim ? 60 : 255));
-    spr(n, 'jar_glass', jw, jh, 0, cy, dim ? new Color(115, 115, 125, 255) : undefined);
+    const col = hex(color), dark = col.r * 0.3 + col.g * 0.59 + col.b * 0.11 < 80;   // night-sky colours: ringed beads
+    const two = count !== null && count % 2 ? '2' : '';                 // two ways of piling the beads
+    if (!dim) spr(n, 'glow', s * 1.32, s * 1.32, 0, cy - jh * 0.08, hex(color, 140));
+    spr(n, 'jar_fill', jw, jh, 0, cy, mixHex(color, NIGHT_INK, dim ? 0.6 : 0.18));
+    spr(n, 'jar_beads' + two, jw, jh, 0, cy, dim ? mixHex(color, NIGHT_INK, 0.45) : col);
+    if (!dim && !dark) spr(n, 'jar_shine' + two, jw, jh, 0, cy, new Color(255, 255, 255, 200));
+    if (dark) spr(n, 'jar_rims' + two, jw, jh, 0, cy, new Color(255, 255, 255, dim ? 60 : 130));
+    spr(n, 'jar_glass', jw, jh, 0, cy, dim ? new Color(128, 128, 128, 255) : undefined);
     let label: Label | null = null;
     if (count !== null) {
         const badge = mkNode('badge', n, s * 0.42, s * 0.3, s * 0.29, -s * 0.33);

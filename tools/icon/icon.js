@@ -83,11 +83,12 @@ const jarIcon = {
     bg: (c, n) => night(c, n, { glow: [0.5, 0.58, '255,200,90', 0.55] }),
     fg: (c, n, zoom = 1) => zoomed(c, n, zoom, () => {
         const u = n / 1024, cx = n / 2, jw = 560 * u, jh = jw * 1.2, jy = 590 * u;
-        vtint(c, 'jar_fill', cx, jy, jw, jh, mixw('#ffd23f', 0.15));
+        vtint(c, 'jar_fill', cx, jy, jw, jh, mixn('#ffd23f', 0.18));
         c.save(); c.globalCompositeOperation = 'lighter';
         disc(c, cx, 700 * u, 220 * u, rad(c, cx, 700 * u, 0, 220 * u, [[0, 'rgba(255,236,160,0.35)'], [1, 'rgba(255,236,160,0)']]));
         c.restore();
-        vec(c, 'jar_bugs', cx, jy, jw, jh);
+        vtint(c, 'jar_beads', cx, jy, jw, jh, '#ffd23f');
+        vec(c, 'jar_shine', cx, jy, jw, jh, 0.78);
         vec(c, 'jar_glass', cx, jy, jw, jh);
         // fireflies leaving the jar
         trail(c, [512, 300, 470, 190, 600, 170, 700, 120].map(v => v * u), 15 * u);
@@ -278,8 +279,9 @@ window.SAVE_ICONS = async function (k = 'b') {
 function jarLit(c, x, bottom, w, col) {
     const h = w * 1.2, y = bottom - h / 2;
     vtint(c, 'glow', x, y + h * 0.1, w * 2, w * 2, col, 0.65);
-    vtint(c, 'jar_fill', x, y, w, h, mixw(col, 0.12));
-    vec(c, 'jar_bugs', x, y, w, h);
+    vtint(c, 'jar_fill', x, y, w, h, mixn(col, 0.18));
+    vtint(c, 'jar_beads', x, y, w, h, col);
+    vec(c, 'jar_shine', x, y, w, h, 0.78);
     vec(c, 'jar_glass', x, y, w, h);
 }
 function title(c, text, x, y, px, maxW) {

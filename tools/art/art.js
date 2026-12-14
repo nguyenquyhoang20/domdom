@@ -89,47 +89,62 @@ function lid(c) {
     c.strokeStyle = 'rgba(50,28,4,0.75)'; c.lineWidth = 1.3;
     rr(c, 24, 10, 102, 32, 7); c.stroke(); rr(c, 21, 6, 108, 9, 4.5); c.stroke();
 }
-// interior light, grey (tinted with the firefly colour in the game)
+// the inside of the jar, grey (tinted with the firefly colour in the game): white at the bottom, greyer up to the
+// shoulder, a soft light in the lower two thirds
 sprite('jar_fill', JW, JH, c => {
     c.save(); jarPath(c, 5); c.clip();
-    c.fillStyle = rad(c, 75, 124, 4, 96, [[0, '#ffffff'], [0.3, '#ececec'], [0.62, '#a4a4a4'], [1, '#585858']]);
+    c.fillStyle = lin(c, 0, 40, 0, 172, [[0, '#7a7a7a'], [0.35, '#bdbdbd'], [1, '#ffffff']]);
     c.fillRect(0, 0, JW, JH);
-    c.fillStyle = lin(c, 0, 40, 0, 96, [[0, 'rgba(0,0,0,0.5)'], [1, 'rgba(0,0,0,0)']]);
-    c.fillRect(0, 0, JW, 96);
+    c.save(); c.translate(75, 126); c.scale(1, 1.15);
+    disc(c, 0, 0, 52, rad(c, 0, 0, 0, 52, [[0, 'rgba(255,255,255,0.55)'], [1, 'rgba(255,255,255,0)']]));
+    c.restore();
     c.restore();
 });
-// the fireflies inside: warm white specks (not tinted)
-function bugs(c, pts) {
-    for (const [x, y, s] of pts) {
-        disc(c, x, y, 11 * s, rad(c, x, y, 0, 11 * s, [[0, 'rgba(255,255,236,0.9)'], [0.3, 'rgba(255,255,220,0.45)'], [1, 'rgba(255,255,210,0)']]));
-        disc(c, x, y, 2.7 * s, '#fffef0');
-    }
+// the fireflies inside: a pile of 8 round beads, like the lit beads of the picture (two ways of piling them)
+const PILES = [
+    [[38, 149], [74, 150], [109, 149], [55, 119], [91, 121], [74, 91], [116, 102], [34, 84]],
+    [[41, 150], [79, 149], [113, 147], [59, 121], [97, 117], [30, 107], [82, 89], [112, 82]],
+];
+const BEAD = 17;
+function beads(c, pile) {
+    for (const [x, y] of pile) disc(c, x, y, BEAD, rad(c, x - 5, y - 6, 0, BEAD * 1.35, [[0, '#ffffff'], [0.55, '#f0f0f0'], [1, '#b4b4b4']]));
 }
-sprite('jar_bugs', JW, JH, c => bugs(c, [[54, 104, 1], [97, 94, 0.9], [78, 130, 1.15], [44, 148, 0.85], [108, 142, 1], [72, 76, 0.75], [119, 117, 0.7], [62, 158, 0.6]]));
-sprite('jar_bugs2', JW, JH, c => bugs(c, [[48, 120, 1.05], [90, 108, 0.95], [70, 146, 0.9], [112, 132, 0.8], [80, 82, 0.75], [36, 96, 0.65], [102, 160, 0.7], [58, 90, 0.55]]));
-// glass, highlights, brass lid and the shadow on the shelf (not tinted)
+function shines(c, pile) { for (const [x, y] of pile) disc(c, x - BEAD * 0.33, y - BEAD * 0.35, BEAD * 0.36, '#ffffff'); }
+function rims(c, pile) {
+    c.strokeStyle = '#ffffff'; c.lineWidth = 2.4;
+    for (const [x, y] of pile) { c.beginPath(); c.arc(x, y, BEAD - 1.2, 0, TAU); c.stroke(); }
+}
+sprite('jar_beads', JW, JH, c => beads(c, PILES[0]));
+sprite('jar_beads2', JW, JH, c => beads(c, PILES[1]));
+sprite('jar_shine', JW, JH, c => shines(c, PILES[0]));
+sprite('jar_shine2', JW, JH, c => shines(c, PILES[1]));
+sprite('jar_rims', JW, JH, c => rims(c, PILES[0]));
+sprite('jar_rims2', JW, JH, c => rims(c, PILES[1]));
+// a cork lid
+function cork(c) {
+    rr(c, 30, 8, 90, 32, 7);
+    c.fillStyle = lin(c, 0, 8, 0, 40, [[0, '#e0aa62'], [1, '#94622e']]); c.fill();
+    rr(c, 30, 8, 90, 32, 7);
+    c.fillStyle = lin(c, 30, 0, 120, 0, [[0, 'rgba(0,0,0,0.3)'], [0.2, 'rgba(255,255,255,0.25)'], [0.45, 'rgba(255,255,255,0)'], [1, 'rgba(0,0,0,0.35)']]); c.fill();
+    c.fillStyle = 'rgba(106,64,28,0.7)'; c.fillRect(31, 23, 88, 2);
+    for (const [x, y] of [[46, 15], [70, 31], [96, 13], [104, 29], [58, 27]]) disc(c, x, y, 1.6, 'rgba(90,52,20,0.55)');
+    c.strokeStyle = 'rgba(40,22,8,0.8)'; c.lineWidth = 1.6; rr(c, 30, 8, 90, 32, 7); c.stroke();
+}
+// glass, highlights, cork lid and the shadow on the shelf (not tinted)
 function glassOver(c) {
     contactShadow(c, 75, 172, 74);
     c.globalCompositeOperation = 'destination-out'; jarPath(c, 0); c.fill(); c.globalCompositeOperation = 'source-over';
     c.save(); jarPath(c, 0); c.clip();
-    c.fillStyle = 'rgba(205,225,255,0.07)'; c.fillRect(0, 0, JW, JH);
     jarPath(c, 0); jarPath(c, 5, false);
-    c.fillStyle = 'rgba(214,232,255,0.30)'; c.fill('evenodd');
-    c.fillStyle = lin(c, 11, 0, 139, 0, [[0, 'rgba(255,255,255,0.3)'], [0.12, 'rgba(255,255,255,0)'], [0.86, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0.18)']]);
-    c.fillRect(0, 0, JW, JH);
-    ellipse(c, 75, 164, 56, 6.5, 'rgba(225,238,255,0.16)');
+    c.fillStyle = 'rgba(214,232,255,0.28)'; c.fill('evenodd');
     c.restore();
-    c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(75, 164, 56, 6.5, 0, 0.1, Math.PI - 0.1); c.stroke();
-    rr(c, 20, 90, 9, 64, 4.5); c.fillStyle = lin(c, 0, 90, 0, 154, [[0, 'rgba(255,255,255,0)'], [0.2, 'rgba(255,255,255,0.7)'], [0.75, 'rgba(255,255,255,0.55)'], [1, 'rgba(255,255,255,0)']]); c.fill();
-    rr(c, 33, 100, 3.2, 40, 1.6); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fill();
-    rr(c, 124, 98, 6, 36, 3); c.fillStyle = lin(c, 0, 98, 0, 134, [[0, 'rgba(255,255,255,0)'], [0.5, 'rgba(255,255,255,0.4)'], [1, 'rgba(255,255,255,0)']]); c.fill();
-    c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 3.5;
+    // the long highlight down the left side, a small one top right
+    rr(c, 20, 92, 11, 62, 5.5); c.fillStyle = lin(c, 0, 92, 0, 154, [[0, 'rgba(255,255,255,0)'], [0.2, 'rgba(255,255,255,0.6)'], [0.8, 'rgba(255,255,255,0.5)'], [1, 'rgba(255,255,255,0)']]); c.fill();
+    disc(c, 116, 96, 6, 'rgba(255,255,255,0.55)');
+    c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 3;
     c.beginPath(); c.moveTo(21, 82); c.bezierCurveTo(23, 70, 32, 64, 40, 62); c.stroke();
-    c.strokeStyle = 'rgba(255,255,255,0.32)'; c.lineWidth = 2;
-    for (const y of [45, 50]) { c.beginPath(); c.moveTo(37, y); c.lineTo(113, y); c.stroke(); }
-    jarPath(c, 0); c.strokeStyle = 'rgba(6,10,32,0.65)'; c.lineWidth = 2.4; c.stroke();
-    jarPath(c, 5); c.strokeStyle = 'rgba(255,255,255,0.14)'; c.lineWidth = 1.2; c.stroke();
-    lid(c);
+    jarPath(c, 0); c.strokeStyle = 'rgba(6,10,32,0.8)'; c.lineWidth = 3; c.stroke();
+    cork(c);
 }
 sprite('jar_glass', JW, JH, glassOver);
 // a jar covered with a burlap cloth
@@ -606,12 +621,23 @@ function mixw(hex, k) {
     const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
     return `rgb(${Math.round(r + (255 - r) * k)},${Math.round(g + (255 - g) * k)},${Math.round(b + (255 - b) * k)})`;
 }
+// a colour mixed k of the way to the night blue of the game (#0b1030)
+function mixn(hex, k) {
+    const n = parseInt(hex.slice(1), 16), a = [n >> 16, (n >> 8) & 255, n & 255], b = [11, 16, 48];
+    return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+}
+// a firefly jar as the game draws it (Widgets.makeJar): dim = not reachable yet
 function jar(c, x, y, s, col, n, dim) {
-    const jw = s * 0.8, jh = jw * 1.2, cy = y + s / 2 - jh / 2;
-    put(c, 'glow', x, cy + jh * 0.1, s * 1.3, s * 1.3, col, dim ? 0.15 : 0.5);
-    put(c, 'jar_fill', x, cy, jw, jh, dim ? 'rgb(60,60,70)' : mixw(col, 0.12));
-    put(c, 'jar_bugs', x, cy, jw, jh, null, dim ? 0.25 : 1);
-    put(c, 'jar_glass', x, cy, jw, jh, dim ? '#777' : null);
+    const jw = s * 0.86, jh = jw * 1.2, cy = y + s / 2 - jh / 2;
+    const k = parseInt(col.slice(1), 16), dark = ((k >> 16) * 0.3 + ((k >> 8) & 255) * 0.59 + (k & 255) * 0.11) < 80;
+    const mixN = t => mixn(col, t);
+    const two = n % 2 ? '2' : '';
+    if (!dim) put(c, 'glow', x, cy - jh * 0.08, s * 1.32, s * 1.32, col, 0.55);
+    put(c, 'jar_fill', x, cy, jw, jh, mixN(dim ? 0.6 : 0.18));
+    put(c, 'jar_beads' + two, x, cy, jw, jh, dim ? mixN(0.45) : col);
+    if (!dim && !dark) put(c, 'jar_shine' + two, x, cy, jw, jh, null, 0.78);
+    if (dark) put(c, 'jar_rims' + two, x, cy, jw, jh, null, dim ? 0.24 : 0.5);
+    put(c, 'jar_glass', x, cy, jw, jh, dim ? '#808080' : null);
     if (n) { put(c, 'badge', x + s * 0.3, y + s * 0.36, s * 0.42, s * 0.3); c.fillStyle = '#1b2550'; c.font = `bold ${s * 0.19 | 0}px Arial`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x + s * 0.3, y + s * 0.37); }
 }
 function mock() {
