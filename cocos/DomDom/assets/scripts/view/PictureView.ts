@@ -8,6 +8,12 @@ import { clearChildren, hex, mixHex, mkNode } from './Widgets';
 
 const ASLEEP = 0, AWAKE = 1, LIT = 2;
 
+/** Night-sky colours: their lit beads get no halo and no shine, just the bead. */
+function isNight(color: string): boolean {
+    const k = hex(color);
+    return k.r * 0.3 + k.g * 0.59 + k.b * 0.11 < 80;
+}
+
 /**
  * The night picture in its wooden frame: one bead per dot, drawn asleep (small, dimmed), awake (in the 3 rows being
  * lit, under a soft band of light) or lit (nearly touching its neighbours, true colour, a soft halo and a shine).
@@ -20,6 +26,8 @@ export class PictureView {
     private readonly dotLayer: Node;
     private readonly shineLayer: Node;
     private beads: Sprite[] = [];
+    private halos: Array<Sprite | null> = [];   // soft glow under each lit bead (none for night-sky colours)
+    private shines: Array<Sprite | null> = [];  // small highlight on each lit bead
     private shown: number[] = [];           // state each bead was last drawn in (-1 = not yet)
     private lit: boolean[] = [];            // a firefly has landed on the dot
     private dot = 1;                        // size of one dot's square
@@ -46,7 +54,12 @@ export class PictureView {
         sizeSpr(this.frame, L.frame, L.frame);
     }
 
-    /** Creates one bead per dot of the current level. */
+    /**
+     * Creates one bead per dot of the current level, with its halo and shine already in place but see-through: they
+     * only take their colour when the dot lights up. Made now, all together, each layer's pictures sit side by side in
+     * the drawing buffers and the whole picture is drawn in a few batches; made one by one during play, between the
+     * fireflies that come and go, they ended up spread over the buffers and cost a batch each (Màn 100: ~135).
+     */
     build() {
         const m = this.model;
         this.dot = this.layout.picSize / Math.max(m.W, m.H);
@@ -54,10 +67,17 @@ export class PictureView {
         clearChildren(this.dotLayer);
         clearChildren(this.shineLayer);
         this.beads = [];
+        this.halos = [];
+        this.shines = [];
         this.shown = [];
         this.lit = [];
         this.rowLeft = new Array(m.H).fill(0);
         const c = this.dot;
+        const glows = m.px.map(p => !isNight(m.pal[p.c]));
+        m.px.forEach((p, i) => {
+            const pos = this.local(p);
+            this.halos.push(glows[i] ? spr(this.glowLayer, 'glow', c * 1.7, c * 1.7, pos.x, pos.y, hex(m.pal[p.c], 0)) : null);
+        });
         for (const p of m.px) {
             const pos = this.local(p);
             this.beads.push(spr(this.dotLayer, 'dot', c * 0.72, c * 0.72, pos.x, pos.y));
@@ -65,6 +85,10 @@ export class PictureView {
             this.lit.push(false);
             this.rowLeft[p.y]++;
         }
+        m.px.forEach((p, i) => {
+            const pos = this.local(p);
+            this.shines.push(glows[i] ? spr(this.shineLayer, 'dot', c * 0.34, c * 0.34, pos.x - c * 0.14, pos.y + c * 0.15, hex(m.pal[p.c], 0)) : null);
+        });
         this.dirty = true;
     }
 
@@ -105,7 +129,7 @@ export class PictureView {
         this.dirty = false;
         const m = this.model;
         const win = m.state === 'play' ? m.windowRows() : [];
-        const c = this.dot, ox = -m.W * c / 2, oy = m.H * c / 2;
+        const c = this.dot, oy = m.H * c / 2;
         this.bands.forEach((b, i) => {
             b.node.active = i < win.length;
             if (i < win.length) {
@@ -123,13 +147,10 @@ export class PictureView {
             if (st === LIT) {
                 ui.setContentSize(c * 0.98, c * 0.98);
                 s.color = hex(col);
-                const at = new Vec3(ox + (p.x + 0.5) * c, oy - (p.y + 0.5) * c, 0);
-                const k = hex(col), dark = k.r * 0.3 + k.g * 0.59 + k.b * 0.11 < 80;   // night-sky colours: just the bead
-                let halo: Node | null = null;
-                if (!dark) {
-                    halo = spr(this.glowLayer, 'glow', c * 1.7, c * 1.7, at.x, at.y, hex(col, 72)).node;
-                    spr(this.shineLayer, 'dot', c * 0.34, c * 0.34, at.x - c * 0.14, at.y + c * 0.15, mixHex(col, '#ffffff', 0.5, 140));
-                }
+                const glow = this.halos[i], shine = this.shines[i];          // night-sky colours have neither
+                if (glow) glow.color = hex(col, 72);
+                if (shine) shine.color = mixHex(col, '#ffffff', 0.5, 140);
+                const halo = glow ? glow.node : null;
                 if (was >= 0) {            // just landed: a little flash
                     if (halo) {
                         halo.setScale(1.7, 1.7, 1);
