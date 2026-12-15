@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đom Đóm – hình ảnh 3D</title>
+<style>
+  body { background: #14152a; color: #ddd; font: 13px sans-serif; margin: 12px; }
+  code { color: #ffd479; }
+  canvas { max-width: 100%; display: block; margin: 8px 0; background: repeating-conic-gradient(#3a3a44 0 25%, #2c2c34 0 50%) 0 0 / 16px 16px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<h3>Đom Đóm – mọi hình ảnh của game (dựng 3D bằng three.js rồi chụp lại)</h3>
+<p>
+  Cài thư viện một lần: <code>npm install</code> trong <code>tools/art3d</code>.
+  Mở trang qua <code>tools/serve.ps1 -Root . -SaveDir cocos/DomDom/assets/resources/art</code> (cấu hình <code>art3d</code>
+  trong .claude/launch.json), vào <code>/tools/art3d/</code>, rồi gõ <code>SAVE()</code> trong Console.
+</p>
+<div id="out"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

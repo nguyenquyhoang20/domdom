@@ -1,0 +1,8 @@
+{
+  "name": "domdom-art3d",
+  "private": true,
+  "description": "Công cụ dựng hình 3D cho Đom Đóm: dựng bằng three.js trong trình duyệt rồi chụp thành ảnh cho atlas. Không đưa vào game.",
+  "devDependencies": {
+    "three": "0.187.0"
+  }
+}

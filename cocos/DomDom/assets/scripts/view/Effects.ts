@@ -1,8 +1,12 @@
-import { Node, UIOpacity, UITransform, Vec3, tween } from 'cc';
+import { Color, Node, UIOpacity, UITransform, Vec3, tween } from 'cc';
 import { DESIGN_H, DESIGN_W, HUD } from '../config/GameConfig';
 import { spr } from './Art';
 import { clearChildren, destroyDeep, hex, makeJar, makeKing, mixHex, mkLabel, mkNode, shadowed } from './Widgets';
 import { L } from '../services/I18n';
+import { gfx } from './Gfx';
+
+/** Smooth start and end of a flight (sine in-out). */
+function ease(t: number): number { return 0.5 - 0.5 * Math.cos(Math.PI * t); }
 
 /** A jar that fuses into a King: where it stands, its fireflies and its drawn size. */
 export interface KingSource { pos: Vec3; n: number; size: number; }
@@ -19,21 +23,52 @@ export class Effects {
     /** Removes everything still flying (new level). */
     clear() { clearChildren(this.root); this.floats = []; }
 
-    /** A glowing firefly that flies along a gentle arc, then calls onLand. */
+    /**
+     * A firefly flies along a gentle arc from a jar to its dot, then calls onLand. With the full graphics it is the
+     * little mascot: wings beating, lantern belly in the jar's colour, leaning into the turn, a soft tail of light
+     * behind it. With the light graphics it is a glowing dot. r = size of the light (14 from a jar, 10 from a King).
+     */
     flyDot(from: Vec3, to: Vec3, col: string, delay: number, dur: number, r: number, onLand: () => void) {
         const n = mkNode('firefly', this.root, r * 2, r * 2, from.x, from.y);
-        spr(n, 'glow', r * 3, r * 3, 0, 0, mixHex(col, '#ffffff', 0.2, 210));
-        spr(n, 'core', r * 0.9, r * 0.9);
+        const light = mixHex(col, '#ffffff', 0.2, 210);
+        // the arc passes through mid: a quadratic curve whose control point is c
         const mid = new Vec3((from.x + to.x) / 2 + (Math.random() - 0.5) * 160, (from.y + to.y) / 2 + 40, 0);
-        tween(n)
-            .delay(delay)
-            .to(dur * 0.5, { position: mid }, { easing: 'sineOut' })
-            .to(dur * 0.5, { position: to }, { easing: 'sineIn' })
-            .call(() => {
-                if (n.isValid) n.destroy();
-                onLand();
-            })
-            .start();
+        const cx = 2 * mid.x - (from.x + to.x) / 2, cy = 2 * mid.y - (from.y + to.y) / 2;
+        const land = () => { if (n.isValid) n.destroy(); onLand(); };
+        if (!gfx.fancy) {
+            spr(n, 'glow', r * 3, r * 3, 0, 0, light);
+            spr(n, 'core', r * 0.9, r * 0.9);
+            tween(n).delay(delay).to(dur, {}, {
+                onUpdate: (_t: unknown, k?: number) => {
+                    const t = ease(k || 0), u = 1 - t;
+                    n.setPosition(u * u * from.x + 2 * u * t * cx + t * t * to.x, u * u * from.y + 2 * u * t * cy + t * t * to.y, 0);
+                },
+            }).call(land).start();
+            return;
+        }
+        const S = r * 3.6, belly = -S * 0.14;
+        const tailPivot = mkNode('tail', n, 2, 2, 0, belly);
+        const tail = spr(tailPivot, 'trail', S * 0.55, S * 1.9, 0, -S * 0.85, hex(col, 210)).node;
+        spr(n, 'glow', r * 3.2, r * 3.2, 0, belly, light);
+        const wings = spr(n, 'ff_wings', S, S).node;
+        spr(n, 'ff_tail', S, S, 0, 0, mixHex(col, '#ffffff', 0.12));
+        spr(n, 'core', S * 0.34, S * 0.34, 0, belly, new Color(255, 255, 255, 170));
+        spr(n, 'ff_body', S, S);
+        const flap = 14 + Math.random() * 4;                     // wing beats per second
+        tween(n).delay(delay).to(dur, {}, {
+            onUpdate: (_t: unknown, k?: number) => {
+                if (!n.isValid) return;
+                const raw = k || 0, t = ease(raw), u = 1 - t;
+                n.setPosition(u * u * from.x + 2 * u * t * cx + t * t * to.x, u * u * from.y + 2 * u * t * cy + t * t * to.y, 0);
+                // heading: lean into sideways flight (the head stays up), the tail streams out behind
+                const dx = 2 * u * (cx - from.x) + 2 * t * (to.x - cx), dy = 2 * u * (cy - from.y) + 2 * t * (to.y - cy);
+                const sp = Math.sqrt(dx * dx + dy * dy) || 1, lean = -Math.max(-1, Math.min(1, dx / sp)) * 35;
+                n.angle = lean;
+                tailPivot.angle = Math.atan2(dy, dx) * 180 / Math.PI - 90 - lean;
+                tail.setScale(1, 0.45 + 0.75 * Math.sin(Math.PI * Math.min(1, raw * 1.15)), 1);
+                wings.setScale(0.62 + 0.38 * Math.abs(Math.cos(raw * dur * flap * Math.PI)), 1, 1);
+            },
+        }).call(land).start();
     }
 
     /** An expanding, fading ring of light. */

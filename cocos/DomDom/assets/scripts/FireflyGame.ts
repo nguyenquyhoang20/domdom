@@ -8,6 +8,7 @@ import { allowLeave, canQuit, listenBack, openPrivacy, quit } from './services/P
 import { getSave } from './services/Save';
 import { sound } from './services/Sound';
 import { loadArt } from './view/Art';
+import { autoTier, gfx, setTier } from './view/Gfx';
 import { buildBackground } from './view/Background';
 import { BoardView } from './view/BoardView';
 import { Coach, Rect } from './view/Coach';
@@ -68,6 +69,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
 
     start() {
         getSave();                                  // loads the save first: it sets the language
+        setTier(autoTier());
         this.setupView();
         loadArt(() => {
             if (typeof document !== 'undefined') document.getElementById('boot')?.remove();    // index.ejs loading screen
@@ -85,7 +87,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             // the level waits paused behind the title screen: the tutorial for a new player, else the newest level
             this.showTitle();
             this.startLevel(save.hasSeen('tutorial') ? save.d.unlocked : TUTORIAL_LEVEL);
-        });
+        }, gfx.hd);
     }
 
     update(dt: number) {

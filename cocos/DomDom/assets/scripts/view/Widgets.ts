@@ -145,16 +145,18 @@ export function drawVines(parent: Node, s: number, count: number): Node {
     return n;
 }
 
-/** The King firefly: glowing body in its colour, glass wings and a gold crown. */
+/**
+ * The King firefly (the mascot with a gold crown): its lantern belly glows in the colour of the jars it was made of.
+ * Three pictures of one framing, about 1.4 s wide: wings, the belly (white, tinted here), everything else on top.
+ */
 export function makeKing(parent: Node, color: string, s: number): Node {
     const n = mkNode('king', parent, s, s);
-    const col = hex(color);
-    spr(n, 'glow', s * 1.9, s * 1.9, 0, -s * 0.1, new Color(col.r, col.g, col.b, 170));
-    spr(n, 'king_wings', s * 1.25, s * 0.94, 0, s * 0.04);
-    spr(n, 'king_abdomen', s * 0.55, s * 0.55, 0, -s * 0.28, mixHex(color, '#ffffff', 0.15));
-    spr(n, 'core', s * 0.3, s * 0.3, 0, -s * 0.3, new Color(255, 255, 255, 200));
-    spr(n, 'king_top', s * 0.75, s * 0.75, 0, s * 0.04);
-    spr(n, 'crown', s * 0.42, s * 0.33, 0, s * 0.46);
+    const col = hex(color), K = s * 1.4, belly = -K * 0.29;
+    spr(n, 'glow', s * 1.9, s * 1.9, 0, belly * 0.7, new Color(col.r, col.g, col.b, 170));
+    spr(n, 'king_wings', K, K);
+    spr(n, 'king_abdomen', K, K, 0, 0, mixHex(color, '#ffffff', 0.15));
+    spr(n, 'core', s * 0.36, s * 0.36, 0, belly, new Color(255, 255, 255, 170));
+    spr(n, 'king_top', K, K);
     return n;
 }
 

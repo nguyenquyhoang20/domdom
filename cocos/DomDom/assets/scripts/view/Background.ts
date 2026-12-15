@@ -3,7 +3,7 @@ import { COLOR, DESIGN_W } from '../config/GameConfig';
 import { spr } from './Art';
 import { hex, mkNode } from './Widgets';
 
-/** Night forest behind everything (bg.jpg is 720 x 1560), plain night around it on wide screens, and a few drifting fireflies. */
+/** Night meadow behind everything (bg.jpg is 720 x 1560 design pixels), plain night around it on wide screens, and a few drifting fireflies. */
 export function buildBackground(parent: Node, screenH: number) {
     const far = mkNode('night', parent, 10, 10);
     const g = far.addComponent(Graphics);

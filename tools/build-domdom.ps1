@@ -6,12 +6,14 @@
 # Close Cocos Creator first: the command-line build cannot run while the editor has the project open.
 # Settings: tools\domdom-build.json (md5Cache = file names change with their content, so phones never keep an
 # old copy after an update).
+# -Project <folder>: build another copy of the project (e.g. a git worktree); its output goes to <folder>\build.
+param([string]$Project = (Join-Path $PSScriptRoot '..\cocos\DomDom'))
 
 $ErrorActionPreference = 'Stop'
 $creator = 'D:\ProgramData\cocos\editors\Creator\3.8.8\CocosCreator.exe'
-$project = 'D:\game\cocos\DomDom'
+$project = (Resolve-Path $Project).Path
 $config  = Join-Path $PSScriptRoot 'domdom-build.json'
-$log     = Join-Path $env:TEMP 'domdom-build.log'
+$log     = Join-Path $env:TEMP ('domdom-build-' + (Split-Path (Split-Path (Split-Path $project -Parent) -Parent) -Leaf) + '.log')
 $out     = Join-Path $project 'build\web-mobile'
 
 if (Get-Process CocosCreator -ErrorAction SilentlyContinue) {

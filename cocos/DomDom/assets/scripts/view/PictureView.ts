@@ -2,7 +2,7 @@ import { Node, Sprite, UITransform, Vec3, tween } from 'cc';
 import { COLOR, WINDOW_ROWS } from '../config/GameConfig';
 import { GameModel } from '../core/GameModel';
 import { Px } from '../core/Types';
-import { spr } from './Art';
+import { sizeSpr, spr } from './Art';
 import { Layout } from './Layout';
 import { clearChildren, hex, mixHex, mkNode } from './Widgets';
 
@@ -43,7 +43,7 @@ export class PictureView {
         const L = this.layout;
         this.node.setPosition(0, L.picY, 0);
         this.node.getComponent(UITransform)!.setContentSize(L.frame, L.frame);
-        this.frame.node.getComponent(UITransform)!.setContentSize(L.frame, L.frame);
+        sizeSpr(this.frame, L.frame, L.frame);
     }
 
     /** Creates one bead per dot of the current level. */

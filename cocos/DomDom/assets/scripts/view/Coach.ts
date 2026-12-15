@@ -1,6 +1,6 @@
 import { BlockInputEvents, Color, EventTouch, Graphics, Label, Node, UIOpacity, UITransform, Vec3, tween } from 'cc';
 import { COLOR, HUD } from '../config/GameConfig';
-import { spr } from './Art';
+import { sizeSpr, spr } from './Art';
 import { destroyDeep, hex, mkLabel, mkNode, shadowed } from './Widgets';
 import { L } from '../services/I18n';
 
@@ -124,7 +124,7 @@ export class Coach {
         if (step.tapHint) hint = shadowed(mkLabel(n, L('Chạm để tiếp tục', 'Tap to continue'), 22, hex(COLOR.gold), 0, 0, true));
         const bh = Math.max(80, th + 36 + (hint ? 34 : 0));
         n.getComponent(UITransform)!.setContentSize(w, bh);
-        bg.node.getComponent(UITransform)!.setContentSize(w, bh);
+        sizeSpr(bg, w, bh);
         label.node.setPosition(0, hint ? 17 : 0, 0);
         if (hint) {
             hint.node.setPosition(0, -bh / 2 + 26, 0);

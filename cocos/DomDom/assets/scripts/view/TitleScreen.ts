@@ -3,7 +3,7 @@ import { COLOR, DESIGN_W, HUD } from '../config/GameConfig';
 import { spr } from './Art';
 import { buildBackground } from './Background';
 import { L } from '../services/I18n';
-import { destroyDeep, hex, makeKing, mkButton, mkLabel, mkNode, shadowed } from './Widgets';
+import { destroyDeep, hex, mkButton, mkLabel, mkNode, shadowed } from './Widgets';
 
 /** What the title screen's buttons do (FireflyGame decides). */
 export interface TitleActions {
@@ -39,9 +39,10 @@ export class TitleScreen {
         root.addComponent(BlockInputEvents);
         buildBackground(root, H);
 
-        // King firefly floating above the name
-        const king = makeKing(root, COLOR.firefly, 250);
-        king.setPosition(0, 250, 0);
+        // the mascot (the King firefly) floating above the name
+        const king = mkNode('mascot', root, 320, 320, 0, 250);
+        spr(king, 'glow', 420, 420, 0, -60, hex(COLOR.firefly, 90));
+        spr(king, 'mascot_king', 330, 330);
         tween(king).repeatForever(tween<Node>()
             .to(1.6, { position: new Vec3(0, 266, 0) }, { easing: 'sineInOut' })
             .to(1.6, { position: new Vec3(0, 250, 0) }, { easing: 'sineInOut' })).start();
