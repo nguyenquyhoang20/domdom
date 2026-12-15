@@ -104,7 +104,8 @@ export class Coach {
             .call(() => ripple.setScale(0.3, 0.3, 1))).start();
         tween(rop).repeatForever(tween<UIOpacity>().to(0.9, { opacity: 0 }).call(() => { rop.opacity = 255; })).start();
 
-        const W = 78, Hh = 100, y0 = tip.y - Hh / 2 - 4;        // the fingertip is the top centre of the picture
+        // The fingertip is at the top centre of the picture, ~11 % below its top edge: it touches the ripple ~6 px below its centre.
+        const W = 78, Hh = 100, y0 = tip.y - Hh / 2 + 5;
         const hand = mkNode('hand', root, W, Hh, tip.x + 4, y0);
         spr(hand, 'hand', W, Hh);
         tween(hand).repeatForever(tween<Node>()
