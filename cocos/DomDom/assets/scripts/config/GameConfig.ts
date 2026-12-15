@@ -23,6 +23,12 @@ export const STUCK_TIME = 0.5;
 // ------------------------------------------------------------------ economy
 export const PRICE_HINT = 10;
 export const PRICE_PAD = 30;
+// Coin helpers (Túi trợ giúp)
+export const PRICE_REVEAL = 20;
+export const PRICE_VINES = 25;
+export const PRICE_SHUFFLE = 30;
+export const PRICE_RETURN = 30;
+export const PRICE_KING = 50;
 /** Extra coins for clearing a hard level ("Màn khó") the first time. */
 export const HARD_BONUS = 20;
 

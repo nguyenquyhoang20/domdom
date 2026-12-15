@@ -366,13 +366,123 @@ export class GameModel {
         if (!this.canAddPad()) return false;
         this.usedBoost++;
         this.padCount = this.maxPads;
-        if (this.state === 'lose') { this.state = 'play'; this.stuckT = 0; }
+        this.revive();
         this.listener.padsChanged(-1, false);
         return true;
     }
 
     /** Counts a hint (the caller has already taken the coins). */
     useHint() { this.usedBoost++; }
+
+    // ---------------------------------------------------------------- coin helpers (the caller takes the coins first)
+    // Each one that does something counts as one help (stars) and tells the view the pads and the cabinet changed.
+
+    /** Jars shown as "?" (covered and out of reach: a reachable one already shows its colour). 0 unless playing. */
+    hiddenCount(): number { return this.state === 'play' ? this.board.filter((b, k) => !!b && b.hidden && !this.isReach(k)).length : 0; }
+
+    /** Soi lọ: uncovers every "?" jar. Returns how many were uncovered (0 = nothing done). */
+    revealAll(): number {
+        const n = this.hiddenCount();
+        if (!n) return 0;
+        this.board.forEach(b => { if (b) b.hidden = false; });
+        this.helped();
+        return n;
+    }
+
+    /** Vine-wrapped jars in the cabinet (0 unless playing). */
+    lockedCount(): number { return this.state === 'play' ? this.board.filter(b => !!b && b.lock > 0).length : 0; }
+
+    /** Gỡ dây leo: frees every vine-wrapped jar. Returns how many were freed (0 = nothing done). */
+    cutVines(): number {
+        const n = this.lockedCount();
+        if (!n) return 0;
+        this.board.forEach(b => { if (b) b.lock = 0; });
+        this.helped();
+        return n;
+    }
+
+    canShuffle(): boolean { return this.state === 'play' && this.board.filter(b => !!b).length >= 2; }
+
+    /**
+     * Xáo tủ: deals the jars again over the same cells. Reachable cells get, in order, jars of a colour the awake rows
+     * still need, then the other free jars, then the vine-wrapped ones (random inside each group).
+     */
+    shuffle(rand: () => number = Math.random): boolean {
+        if (!this.canShuffle()) return false;
+        const cells: number[] = [];
+        this.board.forEach((b, k) => { if (b) cells.push(k); });
+        const reach = new Set(cells.filter(k => this.isReach(k)));
+        cells.sort((a, b) => (reach.has(a) ? 0 : 1) - (reach.has(b) ? 0 : 1) || a - b);
+        const need = this.awakeColors(), jars = cells.map(k => this.board[k]!);
+        const group = (j: Jar) => j.lock > 0 ? 2 : need.has(j.c) ? 0 : 1;
+        const keyed = jars.map(j => ({ j, g: group(j), r: rand() }));
+        keyed.sort((a, b) => a.g - b.g || a.r - b.r);
+        cells.forEach((k, i) => this.board[k] = keyed[i].j);
+        this.helped();
+        return true;
+    }
+
+    /** The pad Trả lọ về tủ would empty: a jar with nothing to light first, then the fullest. -1 = none (or not playing). */
+    returnTarget(): number {
+        if (!this.canRescue()) return -1;
+        let best = -1, bestKey = -1;
+        for (let i = 0; i < this.padCount; i++) {
+            const s = this.pads[i];
+            if (!s) continue;
+            const key = (this.nextPixel(s.c) ? 0 : 100000) + s.n;
+            if (key > bestKey) { best = i; bestKey = key; }
+        }
+        return best;
+    }
+
+    /**
+     * Trả lọ về tủ: puts a jar from a pad back into an empty cabinet cell (one it can be tapped from again if there is one)
+     * and frees the pad. Brings a lost level back to play. Returns the pad emptied, -1 = nothing done.
+     */
+    returnJar(): number {
+        const i = this.returnTarget();
+        if (i < 0) return -1;
+        let cell = -1;
+        for (let k = 0; k < this.board.length && cell < 0; k++) {
+            if (this.board[k]) continue;
+            const r = Math.floor(k / this.cols), c = k % this.cols;
+            const open = r === 0
+                || !this.board[k - this.cols]
+                || (c > 0 && !this.board[k - 1])
+                || (c < this.cols - 1 && !this.board[k + 1])
+                || (r < this.rows - 1 && !this.board[k + this.cols]);
+            if (open) cell = k;
+        }
+        if (cell < 0) cell = this.board.findIndex(b => !b);
+        if (cell < 0) return -1;
+        const s = this.pads[i]!;
+        this.board[cell] = { c: s.c, n: s.n, hidden: false, lock: 0 };
+        this.pads[i] = null;
+        this.revive();
+        this.helped();
+        return i;
+    }
+
+    /** With a full King meter, a King could be summoned right now (from the pads alone or with one tap). */
+    kingHelps(): boolean {
+        if (!this.canRescue()) return false;
+        const cnt: { [c: string]: number } = {};
+        for (let i = 0; i < this.padCount; i++) { const s = this.pads[i]; if (s) cnt[s.c] = (cnt[s.c] || 0) + 1; }
+        return Object.keys(cnt).some(c => cnt[c] >= this.kingSize
+            || (cnt[c] >= this.kingSize - 1 && this.board.some((b, j) => !!b && b.c === c && this.pickable(j))));
+    }
+
+    canFillKing(): boolean { return this.canRescue() && !this.kingReady(); }
+
+    /** Nạp vương miện: fills the King meter now (summoning the King at once if 3 jars of a colour wait on the pads). */
+    fillKing(): boolean {
+        if (!this.canFillKing()) return false;
+        this.revive();
+        this.usedBoost++;
+        this.charge = this.chargeNeed;
+        this.onKingCharged();
+        return true;
+    }
 
     /** The win screen is shown. */
     finish() { if (this.state === 'done') this.state = 'win'; }
@@ -419,6 +529,25 @@ export class GameModel {
     }
 
     // ---------------------------------------------------------------- internals
+    /** Colours with dots still dark in the awake rows. */
+    private awakeColors(): Set<string> {
+        const need = new Set<string>();
+        for (const y of this.windowRows()) for (let x = 0; x < this.W; x++) { const p = this.px[y * this.W + x]; if (!p.f) need.add(p.c); }
+        return need;
+    }
+
+    /** The lose popup's helpers also work once the level is lost. */
+    private canRescue(): boolean { return this.state === 'play' || this.state === 'lose'; }
+
+    /** A lost level goes back to play (a helper freed the pads). */
+    private revive() { if (this.state === 'lose') { this.state = 'play'; this.stuckT = 0; } }
+
+    /** Counts one help and redraws pads and cabinet. */
+    private helped() {
+        this.usedBoost++;
+        this.listener.padsChanged(-1, true);
+    }
+
     /** The King meter just filled: if 3 jars of a colour are already waiting on the pads, fuse them now. */
     private onKingCharged() {
         this.listener.kingCharged();

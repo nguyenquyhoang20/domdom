@@ -78,6 +78,46 @@ test('hướng dẫn tới được bài học Vua', () => { const { GameModel }
     const got = []; for (let n = 0; n < 3; n++) { got.push(g.pick(jarOf(c))); wait(0.35); } assert.deepStrictEqual(got, ['pad', 'pad', 'king']); });
 test('thắp 3 hàng một lúc', () => { const { GameModel } = load('core/GameModel.js'); const g = new GameModel(); g.start(4); assert.deepStrictEqual(g.windowRows(), [g.H - 1, g.H - 2, g.H - 3]); });
 
+// ------------------------------------------------------------------ coin helpers
+const conserved = g => assert.strictEqual(g.board.reduce((a, b) => a + (b ? b.n : 0), 0) + g.pads.reduce((a, s) => a + (s ? s.n : 0), 0) + g.filled, g.total, 'đom đóm không khớp');
+function helperGame(extra) { const { GameModel } = load('core/GameModel.js'), g = new GameModel(); g.start(20, Object.assign({}, GameModel.difficulty(20), extra || {})); g.charge = 0; return g; }
+const firstPick = g => g.board.findIndex((b, k) => !!b && g.pickable(k));
+const needs = g => { const s = new Set(); for (const y of g.windowRows()) for (let x = 0; x < g.W; x++) { const p = g.px[y * g.W + x]; if (!p.f) s.add(p.c); } return s; };
+test('soi lọ lật hết lọ úp', () => { const g = helperGame({ hidden: 1 }), n = g.hiddenCount(); assert.ok(n > 0);
+    assert.strictEqual(g.revealAll(), n); assert.strictEqual(g.hiddenCount(), 0); assert.strictEqual(g.usedBoost, 1);
+    assert.strictEqual(g.revealAll(), 0); assert.strictEqual(g.usedBoost, 1); });
+test('soi lọ không tính lọ úp đã với tới (đã lộ màu)', () => { const g = helperGame({ hidden: 0 }); g.board[0].hidden = true;
+    assert.ok(g.isReach(0)); assert.strictEqual(g.hiddenCount(), 0); assert.strictEqual(g.revealAll(), 0); assert.strictEqual(g.usedBoost, 0); });
+test('gỡ dây leo', () => { const g = helperGame({ vines: 4 }); assert.strictEqual(g.lockedCount(), 4);
+    assert.strictEqual(g.cutVines(), 4); assert.ok(g.board.every(b => !b || b.lock === 0)); assert.strictEqual(g.usedBoost, 1); });
+test('xáo tủ giữ nguyên lọ, đưa màu cần ra trước', () => { const g = helperGame({ vines: 4, hidden: 0.3 }), key = b => b.c + ':' + b.n + ':' + b.lock + ':' + b.hidden;
+    const before = g.board.filter(Boolean).map(key).sort(); let r = 0.37; const rand = () => (r = (r * 9301 + 49297) % 233280 / 233280);
+    assert.ok(g.canShuffle()); assert.ok(g.shuffle(rand)); assert.deepStrictEqual(g.board.filter(Boolean).map(key).sort(), before); assert.strictEqual(g.usedBoost, 1);
+    const need = needs(g); assert.ok(g.board.some((b, k) => !!b && g.pickable(k) && need.has(b.c)), 'không lọ màu cần nào ở phía trước');
+    const reach = g.board.map((b, k) => !!b && g.isReach(k));
+    const lockedFront = g.board.some((b, k) => !!b && b.lock > 0 && reach[k]), freeBack = g.board.some((b, k) => !!b && b.lock === 0 && !reach[k]);
+    assert.ok(!(lockedFront && freeBack), 'lọ bị khoá chắn trước lọ tự do'); conserved(g); });
+test('trả lọ về tủ giải phóng bệ', () => { const g = helperGame(); assert.strictEqual(g.returnJar(), -1);
+    g.pick(firstPick(g)); g.pick(firstPick(g)); const t = g.returnTarget(); assert.ok(t >= 0); const jar = g.pads[t], empty = g.board.map(b => !b);
+    assert.strictEqual(g.returnJar(), t); assert.strictEqual(g.pads[t], null); assert.strictEqual(g.usedBoost, 1);
+    const back = g.board.map((b, k) => empty[k] && !!b ? k : -1).filter(k => k >= 0); assert.strictEqual(back.length, 1);
+    const b = g.board[back[0]]; assert.strictEqual(b.c, jar.c); assert.strictEqual(b.n, jar.n); assert.ok(g.pickable(back[0])); conserved(g); });
+test('trả lọ vào ô sâu khi không còn ô trống nào khác', () => { const g = helperGame();
+    g.board.forEach((b, k) => { if (!b) g.board[k] = { c: g.board[0].c, n: 0, hidden: false, lock: 0 }; });
+    const k0 = 2 * g.cols + 2; g.pads[0] = { c: g.board[k0].c, n: g.board[k0].n }; g.board[k0] = null;
+    assert.strictEqual(g.returnJar(), 0); assert.ok(!!g.board[k0]); conserved(g); });
+test('trả lọ cứu ván thua', () => { const g = helperGame();
+    for (let i = 0; i < 40 && g.pads.slice(0, g.padCount).some(s => !s); i++) g.pick(firstPick(g));
+    g.state = 'lose'; assert.ok(g.returnJar() >= 0); assert.strictEqual(g.state, 'play'); conserved(g); });
+test('nạp vương miện gọi Chúa khi đủ lọ', () => { const g = helperGame(), cnt = {};
+    g.board.forEach(b => { if (b) cnt[b.c] = (cnt[b.c] || 0) + 1; }); const c = Object.keys(cnt).find(x => cnt[x] >= 3); let i = 0;
+    g.board.forEach((b, k) => { if (b && b.c === c && i < 3) { g.pads[i++] = { c, n: b.n }; g.board[k] = null; } });
+    assert.ok(g.kingHelps()); assert.ok(g.fillKing()); assert.ok(g.pads.slice(0, 3).every(s => !s)); assert.strictEqual(g.charge, 0); assert.strictEqual(g.usedBoost, 1); conserved(g);
+    const h = helperGame(); assert.ok(!h.kingHelps()); assert.ok(h.canFillKing()); assert.ok(h.fillKing()); assert.ok(h.kingReady()); assert.ok(!h.canFillKing()); });
+test('không trợ giúp khi màn đã xong', () => { const g = helperGame({ hidden: 1, vines: 2 }); g.pick(firstPick(g)); g.state = 'done';
+    assert.strictEqual(g.revealAll(), 0); assert.strictEqual(g.cutVines(), 0); assert.strictEqual(g.canShuffle(), false); assert.strictEqual(g.shuffle(), false);
+    assert.strictEqual(g.returnJar(), -1); assert.strictEqual(g.fillKing(), false); assert.strictEqual(g.usedBoost, 0); });
+
 test('nhân vật đứng trên đất, căn giữa', () => {
     const { buildSprite } = load('data/Sprite.js'), { Pix } = load('data/PixelArt.js'), { placeMain } = load('data/Scene.js');
     const p = new Pix(20, '.'), img = buildSprite([{ rows: ['xx', 'xx'] }]);   // 4x4 with its outline
