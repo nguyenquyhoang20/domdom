@@ -14,7 +14,7 @@ export interface TitleActions {
 }
 
 /** Shown under the privacy link. */
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 
 /**
  * The screen the game opens on: the night forest, the King firefly and the game's name (the same art as the
