@@ -22,6 +22,15 @@ export function resolveTier(c: GfxChoice, auto: Tier): Tier {
 }
 
 /** One digit of a laid-out number: which digit, the x of its centre, its width. */
+/**
+ * Whether the next launch will show different pictures from the ones loaded now: wantHd = the chosen tier asks for the
+ * sharp ones, loadedHd = they are the ones loaded, hdBlocked = this device was found unable to hold them (then asking
+ * for them changes nothing).
+ */
+export function sharpnessPending(wantHd: boolean, loadedHd: boolean, hdBlocked: boolean): boolean {
+    return (wantHd && !hdBlocked) !== loadedHd;
+}
+
 export interface DigitPlace { d: string; x: number; w: number; }
 
 /**

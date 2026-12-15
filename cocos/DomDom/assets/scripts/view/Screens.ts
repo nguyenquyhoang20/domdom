@@ -4,9 +4,9 @@ import { isHard } from '../data/Difficulty';
 import { LEVEL_COUNT } from '../data/Levels';
 import { DAILY, getSave } from '../services/Save';
 import { sound } from '../services/Sound';
-import { artIsHd, hasArt, spr } from './Art';
+import { artHdBlocked, artIsHd, hasArt, spr } from './Art';
 import { applyChoice, gfx } from './Gfx';
-import { nextGfxChoice } from '../core/Display';
+import { nextGfxChoice, sharpnessPending } from '../core/Display';
 import { ModalButton, ModalLayer } from './ModalLayer';
 import { Toaster } from './Toast';
 import { alertDot, clearChildren, hex, makeKing, mkButton, mkLabel, mkNode, setDim, shade, shadowed, shake } from './Widgets';
@@ -302,7 +302,7 @@ export class Screens {
                 close();
                 this.settings(on);
             }, 24);
-            if (gfx.hd !== artIsHd()) {
+            if (sharpnessPending(gfx.hd, artIsHd(), artHdBlocked())) {
                 shadowed(mkLabel(card, L('Độ nét ảnh sẽ đổi khi mở lại game', 'Picture quality changes on next launch'),
                     HUD.minFont, hex(COLOR.textSoft), 0, -74, false, 520));
             }

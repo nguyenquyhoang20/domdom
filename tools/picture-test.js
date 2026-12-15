@@ -175,6 +175,14 @@ test('nhiều chữ số xếp theo bề rộng từng chữ, cả hàng canh gi
     assert.ok(Math.abs(left + right) < 1e-9, `lệch: ${left} .. ${right}`);
     assert.deepStrictEqual(row.map(r => r.d), ['1', '0', '0']);
 });
+test('báo độ nét đổi khi mở lại chỉ khi lần sau thật sự đổi', () => {
+    const { sharpnessPending } = disp();
+    assert.strictEqual(sharpnessPending(true, true, false), false, 'muốn nét cao, đang nét cao');
+    assert.strictEqual(sharpnessPending(false, true, false), true, 'chọn thấp khi đang nét cao');
+    assert.strictEqual(sharpnessPending(true, false, false), true, 'chọn cao khi đang ảnh thường');
+    assert.strictEqual(sharpnessPending(true, false, true), false, 'máy không chứa nổi ảnh nét cao: không hứa');
+    assert.strictEqual(sharpnessPending(false, false, true), false, 'chọn thấp trên máy đó');
+});
 
 // ------------------------------------------------------------------ run
 let failed = 0;
