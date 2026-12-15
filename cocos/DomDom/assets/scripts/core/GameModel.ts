@@ -344,10 +344,7 @@ export class GameModel {
         if (si < 0 && !king) { this.listener.padsFull(); return 'full'; }
         this.board[k] = null;
         this.board.forEach(b => { if (b && b.lock > 0) b.lock--; });
-        // never leave the player stuck behind vines
-        if (!this.board.some((_, j) => this.pickable(j)) && this.board.some(b => !!b && b.lock > 0)) {
-            this.board.forEach(b => { if (b) b.lock = 0; });
-        }
+        this.unstickVines();
         if (king) {
             const use = mates.slice(0, this.kingSize - 1);
             const pads = use.map(i => ({ pad: i, n: this.pads[i]!.n }));
@@ -409,6 +406,7 @@ export class GameModel {
      */
     shuffle(rand: () => number = Math.random): boolean {
         if (!this.canShuffle()) return false;
+        this.markSeen();
         const cells: number[] = [];
         this.board.forEach((b, k) => { if (b) cells.push(k); });
         const reach = new Set(cells.filter(k => this.isReach(k)));
@@ -442,22 +440,19 @@ export class GameModel {
     returnJar(): number {
         const i = this.returnTarget();
         if (i < 0) return -1;
-        let cell = -1;
-        for (let k = 0; k < this.board.length && cell < 0; k++) {
-            if (this.board[k]) continue;
-            const r = Math.floor(k / this.cols), c = k % this.cols;
-            const open = r === 0
-                || !this.board[k - this.cols]
-                || (c > 0 && !this.board[k - 1])
-                || (c < this.cols - 1 && !this.board[k + 1])
-                || (r < this.rows - 1 && !this.board[k + this.cols]);
-            if (open) cell = k;
-        }
-        if (cell < 0) cell = this.board.findIndex(b => !b);
-        if (cell < 0) return -1;
+        // best: a cell tappable once filled that cuts no reachable jar off; then any tappable one; then any empty one
+        let best = -1, bestScore = -1;
+        this.board.forEach((b, k) => {
+            if (b) return;
+            const score = (this.cellOpen(k) ? 2 : 0) + (this.cutsOff(k) ? 0 : 1);
+            if (score > bestScore) { best = k; bestScore = score; }
+        });
+        if (best < 0) return -1;
+        this.markSeen();
         const s = this.pads[i]!;
-        this.board[cell] = { c: s.c, n: s.n, hidden: false, lock: 0 };
+        this.board[best] = { c: s.c, n: s.n, hidden: false, lock: 0 };
         this.pads[i] = null;
+        this.unstickVines();
         this.revive();
         this.helped();
         return i;
@@ -534,6 +529,33 @@ export class GameModel {
         const need = new Set<string>();
         for (const y of this.windowRows()) for (let x = 0; x < this.W; x++) { const p = this.px[y * this.W + x]; if (!p.f) need.add(p.c); }
         return need;
+    }
+
+    /** Cell neighbours: up, left, right, down (-1 = outside the cabinet). */
+    private around(k: number): number[] {
+        const r = Math.floor(k / this.cols), c = k % this.cols;
+        return [r > 0 ? k - this.cols : -1, c > 0 ? k - 1 : -1, c < this.cols - 1 ? k + 1 : -1, r < this.rows - 1 ? k + this.cols : -1];
+    }
+
+    /** A jar put in the empty cell k could be tapped: top row, or another empty cell next to it. */
+    private cellOpen(k: number): boolean {
+        return k < this.cols || this.around(k).some(j => j >= 0 && !this.board[j]);
+    }
+
+    /** Filling the empty cell k would leave a jar next to it that is reachable now out of reach. */
+    private cutsOff(k: number): boolean {
+        return this.around(k).some(j => j >= 0 && !!this.board[j] && j >= this.cols
+            && !this.around(j).some(n => n >= 0 && n !== k && !this.board[n]));
+    }
+
+    /** Covered jars in reach have shown their colour: they stay uncovered wherever they go next. */
+    private markSeen() { this.board.forEach((b, k) => { if (b && b.hidden && this.isReach(k)) b.hidden = false; }); }
+
+    /** Never leave the player stuck behind vines: no jar can be tapped and some are wrapped, so every vine falls. */
+    private unstickVines() {
+        if (!this.board.some((_, j) => this.pickable(j)) && this.board.some(b => !!b && b.lock > 0)) {
+            this.board.forEach(b => { if (b) b.lock = 0; });
+        }
     }
 
     /** The lose popup's helpers also work once the level is lost. */
