@@ -32,10 +32,11 @@ assets/scripts/
 │  ├─ Sound.ts           âm thanh + nhạc nền tạo bằng Web Audio (không cần file âm thanh)
 │  └─ Platform.ts        nút Back của Android (bản app và bản web), thoát game, mở trang bảo mật
 └─ view/                 phần vẽ
-   ├─ TitleScreen.ts     màn hình mở game: Đom Đóm Chúa, chữ logo, Chơi / Hướng dẫn / Cài đặt
+   ├─ TitleScreen.ts     màn hình mở game: linh vật đom đóm 3D, chữ logo, Chơi / Hướng dẫn / Cài đặt
    ├─ Tutorial.ts        màn hướng dẫn (các bước dắt tay người chơi mới)
    ├─ Coach.ts           lớp phủ hướng dẫn: vùng sáng, bàn tay chỉ, khung lời dẫn, nút Bỏ qua
-   ├─ Art.ts             nạp ảnh atlas, hàm spr()
+   ├─ Art.ts             nạp ảnh atlas (bản thường hoặc nét cao), hàm spr() và sizeSpr()
+   ├─ Gfx.ts             mức đồ hoạ theo máy: cao (ảnh nét gấp đôi, đom đóm có cánh) hoặc thấp
    ├─ Widgets.ts         khối dựng sẵn: nút, nhãn, lọ, Đom Đóm Chúa, dây leo, vương miện
    ├─ Layout.ts          chia chỗ trên màn hình cho từng màn
    ├─ Background.ts      nền rừng đêm, đom đóm bay lượn
@@ -89,17 +90,27 @@ Code nháp cũ trong `cocos-src/assets` đã lỗi thời, đừng sửa ở đ�
 ## Hình ảnh
 
 Project thật dùng ảnh thay cho hình vẽ bằng code:
-- **Các ảnh:** lọ thủy tinh, kệ gỗ, khung tranh, nút, nền rừng đêm…
-- **Nơi lưu:** `assets/resources/art/`, gồm `atlas.png`, `atlas_map.json` và `bg.jpg`.
-- **Cách nạp:** `Art.ts` nạp các ảnh này khi game khởi động.
-- **Tô màu:** ảnh xám (ruột lọ, nút, quả cầu màn chơi) được tô màu trong game bằng `Sprite.color`.
+- **Các ảnh:** linh vật đom đóm, lọ thủy tinh, kệ gỗ, khung tranh, nút, đồng xu, icon trợ giúp, nền rừng đêm…
+- **Nơi lưu:** `assets/resources/art/`. Mỗi ảnh có hai bản:
+  - bản thường: `atlas.png`, `atlas_map.json`, `bg.jpg`;
+  - bản nét gấp đôi: `atlas_hd.png`, `atlas_hd_map.json`, `bg_hd.jpg`.
+- **Cách nạp:** `Art.ts` nạp bản nét cao khi mức đồ hoạ là "cao" (`Gfx.ts` tự chọn theo số nhân và RAM của máy) và GPU nhận được ảnh cỡ đó; nếu không thì nạp bản thường. Ảnh có viền co giãn (9-slice) phải đổi cỡ bằng `sizeSpr()`, không đặt thẳng `setContentSize`, để viền không bị to gấp đôi trên bản nét cao.
+- **Tô màu:** ảnh xám (ruột lọ, nút, quả cầu màn chơi, bụng đèn của đom đóm) được tô màu trong game bằng `Sprite.color`.
 
-**Ảnh được vẽ bằng code** trong `tools/art/art.js`, nên có thể sửa và vẽ lại:
-1. Chạy cấu hình `art` trong `.claude/launch.json`. Lệnh tương đương:
-   `tools/serve.ps1 -Port 8091 -Root tools/art -SaveDir cocos/DomDom/assets/resources/art`
-2. Mở http://localhost:8091 để xem trước toàn bộ ảnh.
-3. Gõ `SAVE()` trong Console để ghi đè ảnh vào project.
+**Ảnh được dựng 3D bằng three.js rồi chụp lại** trong `tools/art3d/` (kiểu hoạt hình 3D mềm):
+- `firefly.js`: linh vật đom đóm (mặt, mắt, cánh, bụng đèn, vương miện); `pieces.js`: lọ, khung, kệ, xu, nút; `scenery.js`: nền rừng đêm; `boosts.js`: 8 icon trợ giúp; `studio.js`: ánh sáng, chất liệu và hàm chụp.
+- `build.js` là danh sách mọi ảnh (tên, cỡ, viền 9-slice). Ảnh chưa vẽ lại bằng 3D lấy từ atlas 2D cũ trong `tools/art3d/legacy/`.
+
+Cách vẽ lại:
+1. Cài thư viện một lần: `npm install` trong `tools/art3d`.
+2. Chạy cấu hình `art3d` trong `.claude/launch.json` (cổng 8094). Lệnh tương đương:
+   `tools/serve.ps1 -Port 8094 -Root . -SaveDir cocos/DomDom/assets/resources/art`
+3. Mở http://localhost:8094/tools/art3d/ và gõ `PREVIEW(2)` để xem atlas, hoặc `SAVE()` để ghi cả hai bản vào project.
 4. Build lại game.
+
+Trang thử `/tools/art3d/lab.html` (cùng cấu hình) dựng từng phần riêng để xem khi chỉnh: `sheet()` (linh vật), `fliers()` (đom đóm bay theo màu bình), `boosts()` (icon trợ giúp ở cỡ 54 và 46 px).
+
+Công cụ 2D cũ `tools/art/art.js` (cấu hình `art`) không còn dùng để ghi atlas nữa.
 
 **Bố cục:** `Layout.fit()` trong `view/Layout.ts` chia chiều cao màn hình cho từng màn. Lọ được ưu tiên to nhất có thể, tranh lấy phần còn lại (400–500), chỗ thừa thành khoảng trống, dồn kệ lọ xuống gần ngón tay. Số cột (6 hoặc 8) vẫn giữ như cũ, vì đổi số cột sẽ đổi độ khó. Máy có tai thỏ hoặc thanh cử chỉ: `FireflyGame` đọc vùng an toàn của máy, đẩy hàng đầu xuống dưới tai thỏ và giữ tủ lọ trên thanh cử chỉ.
 
@@ -192,7 +203,7 @@ Project thật dùng ảnh thay cho hình vẽ bằng code:
 Có 2 cách.
 
 **A. Web Mobile.** Game web đặt trên Cloudflare Pages, đóng gói thành app bằng PWABuilder (file .aab). Có 2 cách build:
-- **Một lệnh** (đóng Cocos Creator trước): `powershell -ExecutionPolicy Bypass -File D:\game\tools\build-domdom.ps1`. Cấu hình nằm trong `tools/domdom-build.json`: bản release, có `md5Cache`, tức tên file đổi theo nội dung, nên điện thoại không giữ bản cũ sau khi cập nhật.
+- **Một lệnh** (đóng Cocos Creator trước): `powershell -ExecutionPolicy Bypass -File D:\game\tools\build-domdom.ps1`. Cấu hình nằm trong `tools/domdom-build.json`: bản release, có `md5Cache`, tức tên file đổi theo nội dung, nên điện thoại không giữ bản cũ sau khi cập nhật. Thêm `-Project <thư mục>` để build một bản sao khác của project (ví dụ một git worktree); kết quả nằm trong `build\web-mobile` của bản đó. Mỗi lần chỉ chạy một build: hai build Cocos cùng lúc dùng chung thư mục dữ liệu của editor.
 - **Trong editor:** *Project → Build* → Platform **Web Mobile** → Start Scene `Main` → tick **MD5 Cache** → *Build*.
 
 Các file trang web nằm trong `cocos/DomDom/build-templates/web-mobile/`; Cocos tự chép chúng vào mỗi bản build:
@@ -211,12 +222,12 @@ Nên build bằng **lệnh một dòng**. Script đó còn làm thêm mấy vi�
 
 **Màn hình chờ của Cocos** (logo Cocos 2 giây trước màn hình mở đầu) chưa đổi. Muốn thay bằng logo game: *Project → Project Settings → Splash Screen*. Cocos có thể yêu cầu đăng ký qua form của họ để dùng tính năng này; đừng sửa tay file build để vượt qua bước đó.
 
-**Icon** (hướng B, Đom Đóm Chúa) được vẽ bằng code trong `tools/icon/`, dùng chung hình của `tools/art`. Muốn sửa icon: chạy cấu hình `icon` trong `.claude/launch.json`, mở `http://localhost:8092/icon/index.html`, sửa `tools/icon/icon.js`, rồi gõ `SAVE_ICONS('b')` trong Console. Lệnh này ghi các file sau vào `design/icon/`:
+**Icon** (linh vật đom đóm 3D đội vương miện trên trời đêm) được dựng trong `tools/art3d/icon.js`. Muốn sửa icon: chạy cấu hình `icon3d` trong `.claude/launch.json`, mở `http://localhost:8098/tools/art3d/icon.html`, gõ `PREVIEW_ICON()` để xem ở các cỡ 512/192/64/48, rồi `SAVE_ICONS()`. Lệnh này ghi các file sau vào `design/icon/`:
 - `play-icon-512.png`: icon cho CH Play.
 - `adaptive-fg-432.png` và `adaptive-bg-432.png`: hai lớp icon cho bản Android native.
 - `web-*.png`: icon cho bản web. Chép các file này vào `build-templates/web-mobile/icons/` (bỏ chữ `web-` ở đầu tên) rồi build lại.
 
-**Ảnh bìa CH Play** (feature graphic): gõ `SAVE_FEATURE()` trong cùng trang đó. Lệnh này ghi file `design/icon/feature-graphic.jpg` (1024×500, JPEG không có kênh trong suốt, đúng yêu cầu của Google Play). Code vẽ ảnh nằm ở hàm `drawFeature` trong `tools/icon/icon.js`.
+**Ảnh bìa CH Play** (feature graphic, vẫn là hình 2D cũ): chạy cấu hình `icon`, mở `http://localhost:8092/icon/index.html` và gõ `SAVE_FEATURE()`. Lệnh này ghi file `design/icon/feature-graphic.jpg` (1024×500, JPEG không có kênh trong suốt, đúng yêu cầu của Google Play). Code vẽ ảnh nằm ở hàm `drawFeature` trong `tools/icon/icon.js`.
 
 Khi tạo trang ứng dụng trên Play Console, tải lên:
 - `play-icon-512.png` vào mục *Biểu tượng ứng dụng*.

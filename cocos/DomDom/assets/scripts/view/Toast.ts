@@ -1,6 +1,6 @@
 import { Color, Label, Node, UIOpacity, UITransform, Vec3, tween } from 'cc';
 import { COLOR, HUD } from '../config/GameConfig';
-import { spr } from './Art';
+import { sizeSpr, spr } from './Art';
 import { Layout } from './Layout';
 import { destroyDeep, hex, mkLabel, mkNode, shadowed } from './Widgets';
 
@@ -68,7 +68,7 @@ export class Toaster {
         label.updateRenderData(true);                              // measure the wrapped text
         const h = Math.max(64, label.node.getComponent(UITransform)!.height + 28);
         n.getComponent(UITransform)!.setContentSize(w, h);
-        bg.node.getComponent(UITransform)!.setContentSize(w, h);
+        sizeSpr(bg, w, h);
         const y = top ? L.picY + L.frame / 2 - 30 - h / 2 : L.picY - L.frame / 2 + 36 + h / 2;
         n.setPosition(0, y, 0);
         n.addComponent(UIOpacity);
