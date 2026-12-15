@@ -1,13 +1,13 @@
-import { Graphics, Label, Node, Vec3, tween } from 'cc';
-import { COLOR, HUD, PRICE_PAD } from '../config/GameConfig';
+import { Color, Graphics, Label, Node, UITransform, Vec3, tween } from 'cc';
+import { COLOR, HUD, PRICE_KING, PRICE_PAD, PRICE_RETURN } from '../config/GameConfig';
 import { isHard } from '../data/Difficulty';
 import { LEVEL_COUNT } from '../data/Levels';
 import { DAILY, getSave } from '../services/Save';
 import { sound } from '../services/Sound';
-import { spr } from './Art';
+import { hasArt, spr } from './Art';
 import { ModalButton, ModalLayer } from './ModalLayer';
 import { Toaster } from './Toast';
-import { alertDot, clearChildren, hex, makeKing, mkButton, mkLabel, mkNode, shade, shadowed } from './Widgets';
+import { alertDot, clearChildren, hex, makeKing, mkButton, mkLabel, mkNode, setDim, shade, shadowed, shake } from './Widgets';
 import { L, getLang } from '../services/I18n';
 
 /** What the map needs from the game. */
@@ -22,6 +22,26 @@ export interface MapActions {
     /** The gear button (top left). */
     settings(): void;
 }
+
+export type HelperId = 'hint' | 'pad' | 'reveal' | 'vines' | 'shuffle' | 'return' | 'king';
+
+/** One line of the helper bag (Túi trợ giúp). */
+export interface HelperItem {
+    id: HelperId;
+    name: string;
+    /** What it does, one short line. */
+    info: string;
+    price: number;
+    /** It can be used right now. */
+    ok: boolean;
+    /** Why it cannot (shown instead of info). */
+    why: string;
+}
+
+/** Picture of each helper: its own drawing once the art has one, else a picture the game already has. */
+const HELPER_ICON: { [id: string]: string } = {
+    hint: 'bulb', pad: 'slot_buy', reveal: 'jar_hidden', vines: 'vines', shuffle: 'restart', return: 'slot', king: 'crown',
+};
 
 /** What the settings popup needs from the game. */
 export interface SettingsActions {
@@ -91,15 +111,58 @@ export class Screens {
         }, { onBack: close => { close(); on.map(); } });
     }
 
-    /** canBuy = the extra pad is still closed; buyPad() returns true when it was bought. */
-    lose(canBuy: boolean, on: { buyPad(): boolean; replay(): void; map(): void }) {
-        const btns: ModalButton[] = [];
-        if (canBuy) {
-            btns.push({ label: L(`+1 bệ (${PRICE_PAD} xu)`, `+1 pad (${PRICE_PAD} coins)`), primary: true, keep: true, onClick: close => { if (on.buyPad()) close(); } });
-        }
-        btns.push({ label: L('Chơi lại', 'Replay'), primary: !canBuy, onClick: () => on.replay() });
-        this.modals.show(L('Hết chỗ trên bệ!', 'Out of pads!'), L('Các lọ trên bệ không còn điểm nào để thắp\nở 3 hàng đang sáng, và chưa gọi được\nĐom Đóm Chúa để giải phóng bệ.', 'The jars on the pads have nothing left to light\nin the 3 glowing rows, and the Firefly King\nis not ready to free the pads.'), btns, 450,
-            undefined, { onBack: close => { close(); on.map(); } });
+    /**
+     * The level is lost. can = which rescues to offer (the extra pad is still closed, a jar can go back to the cabinet,
+     * a full crown would summon the King now); each rescue returns true when it was bought and the level goes on.
+     */
+    lose(can: { pad: boolean; ret: boolean; king: boolean },
+         on: { buyPad(): boolean; returnJar(): boolean; fillKing(): boolean; replay(): void; map(): void }) {
+        const rescues: Array<{ label: string; buy(): boolean }> = [];
+        if (can.pad) rescues.push({ label: L(`+1 bệ (${PRICE_PAD} xu)`, `+1 pad (${PRICE_PAD} coins)`), buy: () => on.buyPad() });
+        if (can.ret) rescues.push({ label: L(`Trả lọ về tủ (${PRICE_RETURN} xu)`, `Return a jar (${PRICE_RETURN} coins)`), buy: () => on.returnJar() });
+        if (can.king) rescues.push({ label: L(`Nạp vương miện (${PRICE_KING} xu)`, `Fill the crown (${PRICE_KING} coins)`), buy: () => on.fillKing() });
+        const btns: ModalButton[] = [{ label: L('Chơi lại', 'Replay'), primary: !rescues.length, onClick: () => on.replay() }];
+        const height = rescues.length ? 430 + (rescues.length - 1) * 84 : 380;
+        let close = () => { /* set below */ };
+        const build = (card: Node) => rescues.forEach((r, i) => {
+            mkButton(card, r.label, 460, 68, 0, height / 2 - 250 - i * 84, hex(COLOR.accent), hex(COLOR.text), () => { if (r.buy()) close(); }, 26);
+        });
+        close = this.modals.show(L('Hết chỗ trên bệ!', 'Out of pads!'), L('Các lọ trên bệ không còn điểm nào để thắp\nở 3 hàng đang sáng, và chưa gọi được\nĐom Đóm Chúa để giải phóng bệ.', 'The jars on the pads have nothing left to light\nin the 3 glowing rows, and the Firefly King\nis not ready to free the pads.'), btns, height,
+            build, { onBack: c => { c(); on.map(); } });
+    }
+
+    /**
+     * Túi trợ giúp: every coin helper with its price. A helper that cannot be used now is dimmed with the reason; one the
+     * player cannot pay for is dimmed too (tapping it still says how many coins are missing). use() returns true when
+     * the helper was bought, which closes the bag.
+     */
+    helpers(items: HelperItem[], coins: number, use: (id: HelperId) => boolean) {
+        const H = 900, rowH = 84, top = H / 2 - 185;
+        let close = () => { /* set below */ };
+        const build = (card: Node) => {
+            const have = mkNode('have', card, 300, 40, 0, H / 2 - 118);
+            spr(have, 'coin', 34, 34, -108, 0);
+            shadowed(mkLabel(have, L(`Bạn có ${coins} xu`, `You have ${coins}`), 24, hex(COLOR.gold), 20, 0));
+            items.forEach((it, i) => {
+                const home = new Vec3(0, top - i * rowH, 0);
+                const row = mkNode('helper', card, 560, 76, home.x, home.y);
+                spr(row, 'panel', 560, 76);
+                const icon = hasArt('boost_' + it.id) ? 'boost_' + it.id : HELPER_ICON[it.id];
+                spr(row, icon, 54, 54, -240, 0);
+                const name = leftLabel(row, it.name, 26, hex(COLOR.gold), -200, 14);
+                name.isBold = true;
+                leftLabel(row, it.ok ? it.info : it.why, 19, hex(it.ok ? COLOR.textSoft : COLOR.priceShort), -200, -17);
+                const short = coins < it.price;
+                mkButton(row, L(`${it.price} xu`, `${it.price}`), 118, 56, 212, 0, hex(it.ok && !short ? COLOR.accent : COLOR.button),
+                    hex(short ? COLOR.priceShort : COLOR.text), () => {
+                        if (!it.ok) { shake(row, home); return; }
+                        if (use(it.id)) close();
+                    }, 24);
+                if (!it.ok || short) setDim(row, true);
+            });
+            shadowed(mkLabel(card, L('Dùng trợ giúp: tối đa 2 sao', 'Help used: 2 stars at most'), 21, hex(COLOR.textSoft), 0, -H / 2 + 140));
+        };
+        close = this.modals.show(L('Túi trợ giúp', 'Helpers'), '', [{ label: L('Đóng', 'Close') }], H, build);
     }
 
     /** "Chơi lại màn này?" before throwing away a level in progress. */
@@ -277,4 +340,12 @@ export class Screens {
             n.on(Node.EventType.TOUCH_END, () => this.toaster.show(L('Thắng màn trước để mở khoá', 'Win the level before to unlock it')));
         }
     }
+}
+
+/** A label that starts at x (left-aligned) instead of being centred on it. */
+function leftLabel(parent: Node, text: string, size: number, color: Color, x: number, y: number): Label {
+    const l = shadowed(mkLabel(parent, text, size, color, x, y, false));
+    l.horizontalAlign = Label.HorizontalAlign.LEFT;
+    l.node.getComponent(UITransform)!.setAnchorPoint(0, 0.5);
+    return l;
 }

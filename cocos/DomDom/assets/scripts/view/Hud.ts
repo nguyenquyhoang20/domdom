@@ -1,6 +1,6 @@
 import { Color, Graphics, Label, Node, Sprite, UIOpacity, UITransform, Vec3, tween } from 'cc';
 import { COLOR, DESIGN_W, HUD, PRICE_HINT } from '../config/GameConfig';
-import { spr } from './Art';
+import { hasArt, spr } from './Art';
 import { Layout } from './Layout';
 import { L, onLangChange } from '../services/I18n';
 import {
@@ -9,7 +9,7 @@ import {
 
 // The play-screen HUD, as specified in design/ux/hud.md (minimal: the picture and the cabinet are the stage).
 //   Header:              [Màn N •] (↻)                       [coins]
-//   Low beside picture:  hint (left), King meter (right)
+//   Low beside picture:  helper bag over the hint (left), King meter (right)
 //   On the frame's bottom lip: a thin progress bar.
 // Secondary buttons are dimmed (still visible and tappable) and light up only when they are useful.
 
@@ -17,6 +17,8 @@ import {
 export interface HudActions {
     openMap(): void;
     hint(): void;
+    /** The helper bag (Túi trợ giúp). */
+    helpers(): void;
     restart(): void;
     /** Tap on the King meter. */
     meterInfo(): void;
@@ -26,6 +28,8 @@ export interface HudActions {
 export type Emphasis = 0 | 1 | 2;
 
 const RESTART_SIZE = 64, HIT = 88, BAR_H = 7;
+/** The helper bag stands this far over the hint button. */
+const BAG_RISE = 150;
 
 export class Hud {
     private readonly levelBtn: Node;
@@ -36,6 +40,7 @@ export class Hud {
     private readonly coinLabel: Label;
     private coins = -1;
     private readonly hint: Node;
+    private readonly bag: Node;
     private readonly hintPrice: Label;
     private readonly meter: Node;
     private readonly meterG: Graphics;
@@ -76,6 +81,11 @@ export class Hud {
         this.hintPrice = shadowed(mkLabel(price, String(PRICE_HINT), HUD.minFont, hex(COLOR.gold), 12, 0));
         setDim(this.hint, true);
 
+        // the helper bag sits over the hint: every coin helper is in it
+        this.bag = roundButton(parent, hasArt('boost_bag') ? 'boost_bag' : 'gift', 92, 0, 0, hex(COLOR.hudButton), () => actions.helpers());
+        const bagLabel = shadowed(mkLabel(this.bag, L('Trợ giúp', 'Help'), HUD.minFont, hex(COLOR.textSoft), 0, -64));
+        onLangChange(() => { bagLabel.string = L('Trợ giúp', 'Help'); });
+
         this.meter = mkNode('kingMeter', parent, 96, 96);
         this.meterG = this.meter.addComponent(Graphics);
         this.meterGlow = spr(this.meter, 'glow', 150, 150, 0, 0, hex(COLOR.firefly, 150));
@@ -100,6 +110,7 @@ export class Hud {
         this.coinPill.setPosition(222, y, 0);
         const x = (L.frame / 2 + DESIGN_W / 2) / 2 + 2, low = L.picY - L.frame / 2 + 96;
         this.hint.setPosition(-x, low, 0);
+        this.bag.setPosition(-x, low + BAG_RISE, 0);
         this.meter.setPosition(x, low, 0);
         this.bar.setPosition(0, L.picY - L.frame / 2 + 16, 0);
         this.barW = L.picSize;
@@ -141,6 +152,7 @@ export class Hud {
     /** Where a button is, for effects that start from it. */
     meterPos(): Vec3 { return this.meter.position.clone(); }
     hintPos(): Vec3 { return this.hint.position.clone(); }
+    bagPos(): Vec3 { return this.bag.position.clone(); }
 
     /** Dims, lights or pulses the hint button and the King meter. */
     setEmphasis(hint: Emphasis, meterPulse: boolean) {

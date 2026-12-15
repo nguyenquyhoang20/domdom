@@ -1,5 +1,6 @@
 import { _decorator, Component, Input, Node, ResolutionPolicy, Vec3, input, screen, sys, view } from 'cc';
-import { DESIGN_H, DESIGN_W, FLIGHT_TIME, HARD_BONUS, HUD, PAD_SIZE, PRICE_HINT, PRICE_PAD } from './config/GameConfig';
+import { DESIGN_H, DESIGN_W, FLIGHT_TIME, HARD_BONUS, HUD, PAD_SIZE, PRICE_HINT, PRICE_KING, PRICE_PAD, PRICE_RETURN, PRICE_REVEAL, PRICE_SHUFFLE, PRICE_VINES,
+} from './config/GameConfig';
 import { GameListener, GameModel, KingSummon } from './core/GameModel';
 import { Px } from './core/Types';
 import { TUTORIAL_LEVEL } from './data/Levels';
@@ -18,7 +19,7 @@ import { Layout } from './view/Layout';
 import { ModalLayer } from './view/ModalLayer';
 import { PadsView } from './view/PadsView';
 import { PictureView } from './view/PictureView';
-import { Screens } from './view/Screens';
+import { HelperId, HelperItem, Screens } from './view/Screens';
 import { TitleScreen } from './view/TitleScreen';
 import { Toaster, ToastZone } from './view/Toast';
 import { Tutorial, TutorialHost } from './view/Tutorial';
@@ -124,6 +125,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.hud = new Hud(root, this.layout, {
             openMap: () => { if (free() && this.model.state !== 'done') this.openMap(); },
             hint: () => { if (free()) this.useHint(); },
+            helpers: () => { if (free() && this.model.state === 'play') this.openHelpers(); },
             restart: () => { if (free()) this.restart(); },
             meterInfo: () => { if (free()) this.explainMeter(); },
         });
@@ -324,14 +326,105 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     }
 
     // ---------------------------------------------------------------- helps (cost coins, cost a star)
-    private useHint() {
+    /** Hint button or the bag: the best jar bounces. Returns true when it was bought. */
+    private useHint(at = this.hud.hintPos()): boolean {
         const m = this.model;
-        if (m.state !== 'play' || this.modals.isOpen) return;
+        if (m.state !== 'play') return false;
         const k = m.hintTarget();
-        if (k < 0 || !this.spend(PRICE_HINT)) return;
+        if (k < 0 || !this.spend(PRICE_HINT)) return false;
         m.useHint();
         this.board.bounce(k);
-        this.noteBoost(this.hud.hintPos());
+        this.noteBoost(at);
+        return true;
+    }
+
+    /** The helper bag (Túi trợ giúp): what each helper costs and whether it can be used now. */
+    private helperItems(): HelperItem[] {
+        const m = this.model, playing = m.state === 'play';
+        return [
+            { id: 'hint', name: L('Gợi ý', 'Hint'), info: L('Chỉ lọ nên chạm', 'Shows the jar to tap'), price: PRICE_HINT,
+              ok: playing && m.hintTarget() >= 0, why: L('Chưa có lọ để chạm', 'No jar to tap yet') },
+            { id: 'pad', name: L('Thêm 1 bệ', '+1 pad'), info: L('Mở thêm một bệ thả lọ', 'Opens one more pad'), price: PRICE_PAD,
+              ok: playing && m.canAddPad(), why: L('Đã mở bệ thêm', 'Extra pad already open') },
+            { id: 'reveal', name: L('Soi lọ', 'Lantern'), info: L('Lật mọi lọ "?" trong tủ', 'Uncovers every "?" jar'), price: PRICE_REVEAL,
+              ok: m.hiddenCount() > 0, why: L('Không còn lọ úp', 'No covered jars') },
+            { id: 'vines', name: L('Gỡ dây leo', 'Cut the vines'), info: L('Gỡ hết dây leo khoá lọ', 'Frees every vine-wrapped jar'), price: PRICE_VINES,
+              ok: m.lockedCount() > 0, why: L('Không có dây leo', 'No vines') },
+            { id: 'shuffle', name: L('Xáo tủ', 'Shuffle'), info: L('Đưa lọ màu đang cần ra trước', 'Brings needed colours to the front'), price: PRICE_SHUFFLE,
+              ok: m.canShuffle(), why: L('Tủ còn ít lọ', 'Too few jars left') },
+            { id: 'return', name: L('Trả lọ về tủ', 'Return a jar'), info: L('Đưa 1 lọ từ bệ về tủ', 'Sends a jar from a pad back'), price: PRICE_RETURN,
+              ok: playing && m.returnTarget() >= 0, why: L('Bệ đang trống', 'The pads are empty') },
+            { id: 'king', name: L('Nạp vương miện', 'Fill the crown'), info: L('Đom Đóm Chúa sẵn sàng ngay', 'Firefly King ready now'), price: PRICE_KING,
+              ok: playing && m.canFillKing(), why: L('Vương miện đã đầy', 'The crown is already full') },
+        ];
+    }
+
+    private openHelpers() {
+        if (this.modals.isOpen) return;
+        if (this.tutorial.active) {                                          // a helper would undo the tutorial's set-up
+            this.toaster.show(L('Xong hướng dẫn rồi mới dùng\ntúi trợ giúp nhé.', 'Finish the tutorial first,\nthen the helpers are yours.'), 2.2, 'now');
+            return;
+        }
+        sound.click();
+        this.screens.helpers(this.helperItems(), getSave().coins, id => this.useHelper(id));
+    }
+
+    /** Buys and uses one helper of the bag. Returns true when it was bought. */
+    private useHelper(id: HelperId): boolean {
+        const m = this.model, at = this.hud.bagPos();
+        const cells = (f: (k: number) => boolean) => m.board.map((_, k) => k).filter(f);
+        switch (id) {
+            case 'hint': return this.useHint(at);
+            case 'pad': return this.buyPad();
+            case 'reveal': {
+                const was = cells(k => !!m.board[k] && m.board[k]!.hidden && !m.isReach(k));
+                if (!m.hiddenCount() || !this.spend(PRICE_REVEAL)) return false;
+                m.revealAll();
+                was.forEach(k => this.board.bounce(k));
+                break;
+            }
+            case 'vines': {
+                const was = cells(k => !!m.board[k] && m.board[k]!.lock > 0);
+                if (!m.lockedCount() || !this.spend(PRICE_VINES)) return false;
+                m.cutVines();
+                was.forEach(k => this.board.bounce(k));
+                break;
+            }
+            case 'shuffle':
+                if (!m.canShuffle() || !this.spend(PRICE_SHUFFLE)) return false;
+                m.shuffle();
+                sound.whoosh();
+                cells(k => m.pickable(k)).forEach(k => this.board.bounce(k));
+                break;
+            case 'return': return this.returnJar(at);
+            case 'king': return this.fillKing(at);
+        }
+        sound.pick();
+        this.noteBoost(at);
+        return true;
+    }
+
+    /** Trả lọ về tủ (bag or lose popup). */
+    private returnJar(at = this.hud.bagPos()): boolean {
+        const m = this.model;
+        if (m.returnTarget() < 0 || !this.spend(PRICE_RETURN)) return false;
+        const empty = m.board.map(b => !b);
+        m.returnJar();
+        const k = m.board.findIndex((b, j) => !!b && empty[j]);
+        if (k >= 0) this.board.bounce(k);
+        sound.whoosh();
+        this.noteBoost(at);
+        return true;
+    }
+
+    /** Nạp vương miện (bag or lose popup). */
+    private fillKing(at = this.hud.bagPos()): boolean {
+        const m = this.model;
+        if (!m.canFillKing() || !this.spend(PRICE_KING)) return false;
+        m.fillKing();
+        this.progressChanged();
+        this.noteBoost(at);
+        return true;
     }
 
     private buyPad(): boolean {
@@ -468,8 +561,10 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     levelLost() {
         const m = this.model;
         sound.lose();
-        this.screens.lose(m.padCount < m.maxPads, {
+        this.screens.lose({ pad: m.padCount < m.maxPads, ret: m.returnTarget() >= 0, king: m.kingHelps() }, {
             buyPad: () => this.buyPad(),
+            returnJar: () => this.returnJar(this.pads.padPos(0)),
+            fillKing: () => this.fillKing(this.hud.meterPos()),
             replay: () => this.startLevel(m.levelIdx),
             map: () => this.openMap(),
         });
