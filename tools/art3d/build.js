@@ -8,6 +8,8 @@ import { firefly, crown } from './firefly.js';
 import * as P from './pieces.js';
 import { background } from './scenery.js';
 import { BOOSTS } from './boosts.js';
+import { EXTRAS } from './extras.js';
+import { DIGITS } from './digits.js';
 
 // ------------------------------------------------------------------ the firefly pictures
 const KING_VIEW = { size: 5.0, cy: 0.12 };
@@ -94,6 +96,9 @@ const SPRITES = {
     trail: [32, 128, null, trail],
     // icons of the help bag (boost_bag, boost_hint, ... see boosts.js)
     ...Object.fromEntries(Object.entries(BOOSTS).map(([n, f]) => [n, [96, 96, null, f]])),
+    // the small pictures redrawn after the first set (same names and sizes as the old 2D ones), and the digits 0-9
+    ...EXTRAS,
+    ...DIGITS,
     // the mascot in full colour
     mascot_king: [256, 256, null, k => mascot({ crown: true, mood: 'happy' }, 256, 256, k)],
     mascot_joy: [256, 256, null, k => mascot({ mood: 'joy', cheer: true }, 256, 256, k)],
