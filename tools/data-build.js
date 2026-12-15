@@ -1,4 +1,4 @@
-// Compiles the game's data code (data/*.ts and core/GameModel.ts; no 'cc' imports there) with TypeScript into
+// Compiles the game's data code (data/*.ts, core/GameModel.ts and core/Display.ts; no 'cc' imports there) with TypeScript into
 // %TEMP%/domdom-picture-test, so Node tools can use the real level pictures. Used by picture-test.js and picture-sheet.js.
 const { execSync } = require('child_process');
 const os = require('os');
@@ -7,7 +7,7 @@ const fs = require('fs');
 
 const SRC = path.join(__dirname, '..', 'cocos', 'DomDom', 'assets', 'scripts');
 const OUT = path.join(os.tmpdir(), 'domdom-picture-test');
-const ENTRIES = ['data/Sprite.ts', 'data/PixelArt.ts', 'data/Levels.ts', 'core/GameModel.ts'];
+const ENTRIES = ['data/Sprite.ts', 'data/PixelArt.ts', 'data/Levels.ts', 'core/GameModel.ts', 'core/Display.ts'];
 
 function compile() {
     fs.rmSync(OUT, { recursive: true, force: true });
