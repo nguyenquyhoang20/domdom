@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đom Đóm – icon 3D</title>
+<style>
+  body { background: #14152a; color: #ddd; font: 13px sans-serif; margin: 12px; }
+  code { color: #ffd479; }
+  canvas { max-width: 100%; display: block; margin: 8px 0; background: repeating-conic-gradient(#3a3a44 0 25%, #2c2c34 0 50%) 0 0 / 16px 16px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<h3>Đom Đóm – icon app (linh vật 3D trên trời đêm)</h3>
+<p>Mở qua <code>tools/serve.ps1 -Root . -SaveDir design/icon</code>, vào <code>/tools/art3d/icon.html</code>, gõ <code>PREVIEW_ICON()</code> để xem, <code>SAVE_ICONS()</code> để lưu cả bộ vào design/icon.</p>
+<div id="out"></div>
+<script type="module" src="icon.js"></script>
+</body>
+</html>
