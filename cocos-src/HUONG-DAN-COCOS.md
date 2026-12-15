@@ -98,7 +98,7 @@ Project thật dùng ảnh thay cho hình vẽ bằng code:
 - **Tô màu:** ảnh xám (ruột lọ, nút, quả cầu màn chơi, bụng đèn của đom đóm) được tô màu trong game bằng `Sprite.color`.
 
 **Ảnh được dựng 3D bằng three.js rồi chụp lại** trong `tools/art3d/` (kiểu hoạt hình 3D mềm):
-- `firefly.js`: linh vật đom đóm (mặt, mắt, cánh, bụng đèn, vương miện); `pieces.js`: lọ, khung, kệ, xu, nút; `scenery.js`: nền rừng đêm; `boosts.js`: 8 icon trợ giúp; `studio.js`: ánh sáng, chất liệu và hàm chụp.
+- `firefly.js`: linh vật đom đóm (mặt, mắt, cánh, bụng đèn, vương miện); `pieces.js`: lọ, khung, kệ, xu, nút; `scenery.js`: nền rừng đêm; `boosts.js`: 8 icon trợ giúp; `extras.js`: lọ "?", bóng đèn, khung popup, sao, quà, khoá, bàn tay chỉ; `digits.js`: chữ số `digit_0`…`digit_9` (trắng, cao 64, rộng theo chữ số, game tô màu bằng `Sprite.color`); `studio.js`: ánh sáng, chất liệu và hàm chụp.
 - `build.js` là danh sách mọi ảnh (tên, cỡ, viền 9-slice). Ảnh chưa vẽ lại bằng 3D lấy từ atlas 2D cũ trong `tools/art3d/legacy/`.
 
 Cách vẽ lại:
@@ -108,7 +108,7 @@ Cách vẽ lại:
 3. Mở http://localhost:8094/tools/art3d/ và gõ `PREVIEW(2)` để xem atlas, hoặc `SAVE()` để ghi cả hai bản vào project.
 4. Build lại game.
 
-Trang thử `/tools/art3d/lab.html` (cùng cấu hình) dựng từng phần riêng để xem khi chỉnh: `sheet()` (linh vật), `fliers()` (đom đóm bay theo màu bình), `boosts()` (icon trợ giúp ở cỡ 54 và 46 px).
+Trang thử `/tools/art3d/lab.html` (cùng cấu hình) dựng từng phần riêng để xem khi chỉnh: `sheet()` (linh vật), `fliers()` (đom đóm bay theo màu bình), `boosts()` (icon trợ giúp ở cỡ 54 và 46 px), `extras()` (hình nhỏ cũ/mới và popup thắng), `digits()` (chữ số trên huy hiệu lọ và thẻ dây leo).
 
 Công cụ 2D cũ `tools/art/art.js` (cấu hình `art`) không còn dùng để ghi atlas nữa.
 

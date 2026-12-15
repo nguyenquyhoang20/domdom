@@ -10,7 +10,7 @@ function mesh(geo, mat) { const m = new THREE.Mesh(geo, mat); m.castShadow = tru
 const lathe = (pts, mat, seg = 64) => mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(0.001, r), y)), seg), mat);
 
 /** Dark soft edge around the picture so it stands out on any button. */
-function outlined(c, k) {
+export function outlined(c, k) {
     const o = cv(c.width, c.height), g = o.getContext('2d');
     g.filter = `drop-shadow(0 ${1.2 * k}px ${1.6 * k}px rgba(12,6,34,0.9))`;
     g.drawImage(c, 0, 0);
@@ -20,17 +20,18 @@ function outlined(c, k) {
  * Renders root, framing a box `size` units tall around (0, cy). glows: [point, radius px at scale 1, colour 'rgba(..,A)',
  * alpha] drawn as soft light behind the objects.
  */
-function shot(root, k, { size = 2.6, cy = 0, tilt = 0.2, yaw = 0, glows = [], env = 0.7 } = {}) {
+export function shot(root, k, { size = 2.6, cy = 0, tilt = 0.2, yaw = 0, glows = [], env = 0.7, w = S, h = S, outline = true } = {}) {
     const s = stage({ span: 3, env });
     s.add(root);
-    const cam = front(S, S, size, cy, { fov: 24, tilt, yaw });
-    const c = shoot(s, cam, S * k, S * k), g = c.getContext('2d');
+    const cam = front(w, h, size, cy, { fov: 24, tilt, yaw });
+    const c = shoot(s, cam, w * k, h * k), g = c.getContext('2d');
+    const u = k * w / S;                                   // glow radii are given for a 96 px picture
     for (const [v, r, col, a] of glows) {
-        const [x, y] = toPx(cam, S * k, S * k, v);
-        halo(g, x, y, r * k, col, a, 'destination-over');
-        halo(g, x, y, r * k * 0.45, 'rgba(255,250,210,A)', a * 0.5);
+        const [x, y] = toPx(cam, w * k, h * k, v);
+        halo(g, x, y, r * u, col, a, 'destination-over');
+        halo(g, x, y, r * u * 0.45, 'rgba(255,250,210,A)', a * 0.5);
     }
-    return outlined(c, k);
+    return outline ? outlined(c, k) : c;
 }
 
 /** A little glowing firefly: bright lantern ball with two clear wings. */
@@ -95,8 +96,8 @@ export function boostBag(k = 1) {
     return shot(g, k, { size: 3.25, cy: 0.26, glows: [[V(0, 1.0, 0), 26, 'rgba(255,220,90,A)', 0.7]] });
 }
 
-/** Hint: a warm glowing light bulb on a silver screw base. */
-export function boostHint(k = 1) {
+/** Hint: a warm glowing light bulb on a silver screw base (also the hint button of the HUD: bulb, side 64). */
+export function boostHint(k = 1, side = S) {
     const g = new THREE.Group();
     g.add(lathe([[0, -0.2], [0.3, -0.2], [0.34, -0.05], [0.46, 0.25], [0.68, 0.6], [0.78, 0.98], [0.72, 1.32], [0.5, 1.56], [0.24, 1.66], [0, 1.68]], glowing('#ffe25a', 0.9, { clearcoat: 1, clearcoatRoughness: 0.05 })));
     const silver = new THREE.MeshPhysicalMaterial({ color: '#d8dce8', metalness: 1, roughness: 0.28, envMapIntensity: 1.4 });
@@ -113,7 +114,7 @@ export function boostHint(k = 1) {
         r.position.set(Math.cos(a) * 1.08, 0.75 + Math.sin(a) * 1.08, 0); r.rotation.z = a - Math.PI / 2; rays.add(r);
     }
     g.add(rays);
-    return shot(g, k, { size: 3.15, cy: 0.48, tilt: 0.12, glows: [[V(0, 0.8, 0), 42, 'rgba(255,214,80,A)', 0.75]] });
+    return shot(g, k, { w: side, h: side, size: 3.15, cy: 0.48, tilt: 0.12, glows: [[V(0, 0.8, 0), 42, 'rgba(255,214,80,A)', 0.75]] });
 }
 
 /** Extra pad: a wooden pad socket with a big green plus on it. */
