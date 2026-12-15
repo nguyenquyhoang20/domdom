@@ -1,6 +1,7 @@
 import { sys } from 'cc';
 import { LEVEL_COUNT } from '../data/Levels';
 import { Lang, deviceLang, setLang } from './I18n';
+import { GfxChoice, parseGfxChoice } from '../core/Display';
 
 // Coins, stars, unlocked level, the daily-reward streak and the player's settings, stored on the device.
 
@@ -11,6 +12,7 @@ export interface Settings {
     sound: boolean;
     music: boolean;
     lang: Lang;
+    gfx: GfxChoice;                             // Cài đặt → Đồ hoạ: 'auto' follows the device
 }
 
 export interface SaveData {
@@ -55,6 +57,7 @@ export class Save {
             sound: set.sound !== false, music: set.music !== false,
             // players from before the language setting keep Vietnamese; new players get the device's language
             lang: set.lang === 'vi' || set.lang === 'en' ? set.lang : loaded ? 'vi' : deviceLang(),
+            gfx: parseGfxChoice(set.gfx),
         };
         setLang(this.d.settings.lang);
         this.d.unlocked = Math.min(this.d.unlocked, LEVEL_COUNT - 1);
@@ -69,6 +72,9 @@ export class Save {
 
     /** Switches the game's language and remembers it. */
     chooseLang(l: Lang) { this.d.settings.lang = l; this.persist(); setLang(l); }
+
+    /** Remembers the graphics choice (view/Gfx.ts applyChoice draws with it). */
+    chooseGfx(c: GfxChoice) { this.d.settings.gfx = c; this.persist(); }
 
     /** True only the first time it is called for this tip. */
     firstTime(tip: string): boolean {

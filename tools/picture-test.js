@@ -140,6 +140,50 @@ test('nhân vật đứng trên đất, căn giữa', () => {
 test('nửa trái các hàng dài bằng nhau', () => { const { ART } = load('data/SubjectArt.js'); for (const key in ART) ART[key].sprite.forEach((l, li) => {
     if (l.half) l.half.forEach((r, y) => assert.strictEqual(r.length, l.half[0].length, `${key} lớp ${li} hàng ${y}: "${r}"`)); }); });
 
+// ------------------------------------------------------------------ graphics setting, counts drawn with digit pictures
+const disp = () => load('core/Display.js');
+test('đọc lựa chọn đồ hoạ đã lưu, sai thì là tự động', () => {
+    const { parseGfxChoice } = disp();
+    assert.strictEqual(parseGfxChoice('high'), 'high');
+    assert.strictEqual(parseGfxChoice('low'), 'low');
+    assert.strictEqual(parseGfxChoice('auto'), 'auto');
+    for (const v of ['xyz', undefined, null, 3, {}]) assert.strictEqual(parseGfxChoice(v), 'auto', String(v));
+});
+test('bấm nút đồ hoạ đổi vòng tự động, cao, thấp', () => {
+    const { nextGfxChoice } = disp();
+    assert.strictEqual(nextGfxChoice('auto'), 'high');
+    assert.strictEqual(nextGfxChoice('high'), 'low');
+    assert.strictEqual(nextGfxChoice('low'), 'auto');
+});
+test('mức tự động theo máy, mức chọn tay giữ nguyên', () => {
+    const { resolveTier } = disp();
+    assert.strictEqual(resolveTier('auto', 'low'), 'low');
+    assert.strictEqual(resolveTier('auto', 'high'), 'high');
+    assert.strictEqual(resolveTier('high', 'low'), 'high');
+    assert.strictEqual(resolveTier('low', 'high'), 'low');
+});
+test('một chữ số nằm giữa', () => {
+    const { digitLayout } = disp();
+    assert.deepStrictEqual(digitLayout('7', 10, () => 0.6), [{ d: '7', x: 0, w: 6 }]);
+});
+test('nhiều chữ số xếp theo bề rộng từng chữ, cả hàng canh giữa', () => {
+    const { digitLayout } = disp();
+    const asp = d => (d === '1' ? 0.5 : 0.7);
+    assert.deepStrictEqual(digitLayout('12', 10, asp, 1), [{ d: '1', x: -4, w: 5 }, { d: '2', x: 3, w: 7 }]);
+    const row = digitLayout('100', 20, asp, 2);
+    const left = row[0].x - row[0].w / 2, right = row[2].x + row[2].w / 2;
+    assert.ok(Math.abs(left + right) < 1e-9, `lệch: ${left} .. ${right}`);
+    assert.deepStrictEqual(row.map(r => r.d), ['1', '0', '0']);
+});
+test('báo độ nét đổi khi mở lại chỉ khi lần sau thật sự đổi', () => {
+    const { sharpnessPending } = disp();
+    assert.strictEqual(sharpnessPending(true, true, false), false, 'muốn nét cao, đang nét cao');
+    assert.strictEqual(sharpnessPending(false, true, false), true, 'chọn thấp khi đang nét cao');
+    assert.strictEqual(sharpnessPending(true, false, false), true, 'chọn cao khi đang ảnh thường');
+    assert.strictEqual(sharpnessPending(true, false, true), false, 'máy không chứa nổi ảnh nét cao: không hứa');
+    assert.strictEqual(sharpnessPending(false, false, true), false, 'chọn thấp trên máy đó');
+});
+
 // ------------------------------------------------------------------ run
 let failed = 0;
 try { compile(); } catch (e) { console.error('Không dịch được code TypeScript.'); process.exit(1); }

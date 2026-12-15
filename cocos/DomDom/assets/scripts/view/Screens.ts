@@ -4,7 +4,9 @@ import { isHard } from '../data/Difficulty';
 import { LEVEL_COUNT } from '../data/Levels';
 import { DAILY, getSave } from '../services/Save';
 import { sound } from '../services/Sound';
-import { hasArt, spr } from './Art';
+import { artHdBlocked, artIsHd, hasArt, spr } from './Art';
+import { applyChoice, gfx } from './Gfx';
+import { nextGfxChoice, sharpnessPending } from '../core/Display';
 import { ModalButton, ModalLayer } from './ModalLayer';
 import { Toaster } from './Toast';
 import { alertDot, clearChildren, hex, makeKing, mkButton, mkLabel, mkNode, setDim, shade, shadowed, shake } from './Widgets';
@@ -274,22 +276,38 @@ export class Screens {
         }, { onBack: close => { close(); next(); } });
     }
 
-    /** Sound and music switches, the language, the tutorial again, and the privacy policy. */
+    /** Sound and music switches, the language, the graphics, the tutorial again, and the privacy policy. */
     settings(on: SettingsActions) {
         const save = getSave();
-        const close = this.modals.show(L('Cài đặt', 'Settings'), '', [{ label: L('Đóng', 'Close'), primary: true }], 720, card => {
-            this.toggleRow(card, 196, L('Âm thanh', 'Sound'), () => save.d.settings.sound, v => sound.setSound(v));
-            this.toggleRow(card, 106, L('Nhạc nền', 'Music'), () => save.d.settings.music, v => sound.setMusic(v));
+        const close = this.modals.show(L('Cài đặt', 'Settings'), '', [{ label: L('Đóng', 'Close'), primary: true }], 830, card => {
+            this.toggleRow(card, 250, L('Âm thanh', 'Sound'), () => save.d.settings.sound, v => sound.setSound(v));
+            this.toggleRow(card, 160, L('Nhạc nền', 'Music'), () => save.d.settings.music, v => sound.setMusic(v));
             // language: the button shows the current one; tapping switches and reopens the popup in the new language
-            const row = mkNode('lang', card, 520, 80, 0, 16);
+            const row = mkNode('lang', card, 520, 80, 0, 70);
             shadowed(mkLabel(row, L('Ngôn ngữ', 'Language'), 30, hex(COLOR.text), -130, 0));
             mkButton(row, getLang() === 'vi' ? 'Tiếng Việt' : 'English', 210, 68, 130, 0, hex(COLOR.button), hex(COLOR.gold), () => {
                 save.chooseLang(getLang() === 'vi' ? 'en' : 'vi');
                 close();
                 this.settings(on);
             }, 26);
-            mkButton(card, L('Xem lại hướng dẫn', 'Replay the tutorial'), 420, 76, 0, -84, hex(COLOR.button), hex(COLOR.text), () => on.tutorial(), 26);
-            const link = shadowed(mkLabel(card, L('Chính sách bảo mật', 'Privacy policy'), HUD.minFont, hex(COLOR.textSoft), 0, -170, false));
+            // graphics: auto (the device's guess, shown in brackets) → high → low; the fireflies change at once,
+            // the sharp pictures next time the game opens (a note says so while they differ)
+            const g = mkNode('gfx', card, 520, 80, 0, -20);
+            shadowed(mkLabel(g, L('Đồ hoạ', 'Graphics'), 30, hex(COLOR.text), -130, 0));
+            const choice = save.d.settings.gfx, tierName = gfx.tier === 'high' ? L('Cao', 'High') : L('Thấp', 'Low');
+            const text = choice === 'auto' ? `${L('Tự động', 'Auto')} (${tierName})` : tierName;
+            mkButton(g, text, 230, 68, 120, 0, hex(COLOR.button), hex(COLOR.gold), () => {
+                save.chooseGfx(nextGfxChoice(save.d.settings.gfx));
+                applyChoice(save.d.settings.gfx);
+                close();
+                this.settings(on);
+            }, 24);
+            if (sharpnessPending(gfx.hd, artIsHd(), artHdBlocked())) {
+                shadowed(mkLabel(card, L('Độ nét ảnh sẽ đổi khi mở lại game', 'Picture quality changes on next launch'),
+                    HUD.minFont, hex(COLOR.textSoft), 0, -74, false, 520));
+            }
+            mkButton(card, L('Xem lại hướng dẫn', 'Replay the tutorial'), 420, 76, 0, -146, hex(COLOR.button), hex(COLOR.text), () => on.tutorial(), 26);
+            const link = shadowed(mkLabel(card, L('Chính sách bảo mật', 'Privacy policy'), HUD.minFont, hex(COLOR.textSoft), 0, -226, false));
             link.node.on(Node.EventType.TOUCH_END, () => on.privacy());
         });
     }

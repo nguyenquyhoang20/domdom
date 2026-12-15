@@ -1,7 +1,8 @@
 import { Node, UITransform, Label, Color, Graphics, Sprite, Tween, UIOpacity, Vec2, Vec3, tween } from 'cc';
 import { HUD } from '../config/GameConfig';
 import { sound } from '../services/Sound';
-import { spr } from './Art';
+import { artAspect, hasArt, spr } from './Art';
+import { digitLayout } from '../core/Display';
 
 // Building blocks for the interface, made from code: colours, nodes, labels, buttons, jars, the King firefly.
 // Pictures come from the sprite atlas (view/Art.ts, drawn by tools/art).
@@ -97,6 +98,38 @@ export function roundButton(parent: Node, icon: string, size: number, x: number,
     return n;
 }
 
+/** A number that can change, e.g. the fireflies left in a jar. */
+export interface Counter { node: Node; set(n: number): void; }
+
+/** Height of a digit picture for a number that would have been written with a label of font size 1. */
+const DIGIT_H = 0.9;
+
+/**
+ * A number written with the digit pictures (digit_0 … digit_9): they share the jars' sheet, so a whole cabinet of jars
+ * and their counts is drawn in a few batches, and a new value costs no text rendering. Without those pictures (an
+ * older atlas) it is a label as before. size = the font size the label would have; shadow = soft dark shadow below.
+ */
+export function mkCount(parent: Node, value: number, size: number, color: Color, x = 0, y = 0, shadow = false): Counter {
+    if (!hasArt('digit_0')) {
+        const l = mkLabel(parent, String(value), size, color, x, y);
+        if (shadow) shadowed(l);
+        let cur = value;
+        return { node: l.node, set: v => { if (v === cur || !l.isValid) return; cur = v; l.string = String(v); } };
+    }
+    const n = mkNode('count', parent, size, size, x, y);
+    const h = size * DIGIT_H, shade = new Color(0, 0, 0, 150);
+    let cur = NaN;
+    const draw = (v: number) => {
+        cur = v;
+        clearChildren(n);
+        const row = digitLayout(String(v), h, d => artAspect('digit_' + d) || 0.6, h * 0.04);
+        if (shadow) row.forEach(p => spr(n, 'digit_' + p.d, p.w, h, p.x, -h * 0.07, shade));
+        row.forEach(p => spr(n, 'digit_' + p.d, p.w, h, p.x, 0, color));
+    };
+    draw(value);
+    return { node: n, set: v => { if (v !== cur && n.isValid) draw(v); } };
+}
+
 /** The night blue the jars are dimmed towards. */
 const NIGHT_INK = '#0b1030';
 
@@ -106,7 +139,7 @@ const NIGHT_INK = '#0b1030';
  * can be picked; dim = the jar is out of reach (in the shadow at the back of the cabinet). Night-sky colours get a thin
  * white ring round each bead so they stay visible.
  */
-export function makeJar(parent: Node, color: string, s: number, count: number | null, dim = false): { node: Node; label: Label | null } {
+export function makeJar(parent: Node, color: string, s: number, count: number | null, dim = false): { node: Node; count: Counter | null } {
     const n = mkNode('jar', parent, s, s);
     const jw = s * 0.86, jh = jw * 1.2, cy = -s / 2 + jh / 2;          // the jar picture has its shadow below the base
     const col = hex(color), dark = col.r * 0.3 + col.g * 0.59 + col.b * 0.11 < 80;   // night-sky colours: ringed beads
@@ -117,13 +150,13 @@ export function makeJar(parent: Node, color: string, s: number, count: number | 
     if (!dim && !dark) spr(n, 'jar_shine' + two, jw, jh, 0, cy, new Color(255, 255, 255, 200));
     if (dark) spr(n, 'jar_rims' + two, jw, jh, 0, cy, new Color(255, 255, 255, dim ? 60 : 130));
     spr(n, 'jar_glass', jw, jh, 0, cy, dim ? new Color(128, 128, 128, 255) : undefined);
-    let label: Label | null = null;
+    let counter: Counter | null = null;
     if (count !== null) {
         const badge = mkNode('badge', n, s * 0.42, s * 0.3, s * 0.29, -s * 0.33);
         spr(badge, 'badge', s * 0.42, s * 0.3, 0, 0, dim ? new Color(150, 155, 175, 255) : undefined);
-        label = mkLabel(badge, String(count), Math.max(13, Math.round(s * 0.2)), hex('#1b2550'), 0, s * 0.008);
+        counter = mkCount(badge, count, Math.max(13, Math.round(s * 0.2)), hex('#1b2550'), 0, s * 0.008);
     }
-    return { node: n, label };
+    return { node: n, count: counter };
 }
 
 /** A jar covered with a cloth: its colour is revealed once the jar can be reached. */
@@ -141,7 +174,7 @@ export function drawVines(parent: Node, s: number, count: number): Node {
     spr(n, 'vines', jw, jh, 0, -s / 2 + jh / 2);
     const t = s * 0.4;
     spr(n, 'tag', t, t, 0, -s * 0.04);
-    shadowed(mkLabel(n, String(count), Math.max(15, Math.round(s * 0.24)), hex('#ffffff'), 0, -s * 0.03));
+    mkCount(n, count, Math.max(15, Math.round(s * 0.24)), hex('#ffffff'), 0, -s * 0.03, true);
     return n;
 }
 

@@ -109,3 +109,103 @@ window.fliers = async (k = 2) => {
 
 import { boostSheet } from './boosts.js';
 window.boosts = async (k = 2) => { const c = boostSheet(k); show(c); return await window.SAVE_PNG('boosts', c); };
+
+// the small pictures redrawn in 3D (extras.js) next to the old 2D ones, and a win popup made of them
+import { EXTRAS } from './extras.js';
+function nine(g, img, sl, x, y, w, h, k) {
+    const s = sl * k, W = img.width, H = img.height, d = sl;
+    const src = [[0, s], [s, W - 2 * s], [W - s, s]], srcY = [[0, s], [s, H - 2 * s], [H - s, s]];
+    const dst = [[x, d], [x + d, w - 2 * d], [x + w - d, d]], dstY = [[y, d], [y + d, h - 2 * d], [y + h - d, d]];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) g.drawImage(img, src[i][0], srcY[j][0], src[i][1], srcY[j][1], dst[i][0], dstY[j][0], dst[i][1], dstY[j][1]);
+}
+window.extras = async (k = 2) => {
+    const map = await (await fetch('legacy/atlas_map.json')).json();
+    const img = new Image(); img.src = 'legacy/atlas.png'; await img.decode();
+    const old = n => { const f = map.frames[n], c = cv(f.w * k, f.h * k); c.getContext('2d').drawImage(img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c; };
+    const neu = {}; for (const n in EXTRAS) neu[n] = EXTRAS[n][3](k);
+    const sh = cv(1900, 900), g = sh.getContext('2d');
+    g.fillStyle = '#141a44'; g.fillRect(0, 0, sh.width, sh.height);
+    g.fillStyle = '#ccd'; g.font = '16px sans-serif';
+    // row of pairs: old | new, at 1.4x the size the game shows them
+    const show2 = { jar_hidden: [104, 125], bulb: [64, 64], card: [150, 150], star: [96, 96], star_off: [96, 96], gift: [80, 80], lock: [64, 64], hand: [78, 100] };
+    let x = 20;
+    for (const n in EXTRAS) {
+        const [w, h] = show2[n];
+        g.fillText(n, x, 26);
+        g.drawImage(old(n), x, 40, w, h); g.drawImage(neu[n], x + w + 8, 40, w, h);
+        g.fillText('cũ', x, 60 + 140 + 4); g.fillText('mới', x + w + 8, 60 + 140 + 4);
+        x += w * 2 + 34;
+    }
+    // win popup mock-ups at half size: old and new
+    for (const [ox, pick, label] of [[20, old, 'cũ'], [700, n => neu[n], 'mới']]) {
+        const W = 620 / 2, H = 540 / 2, y0 = 260;
+        g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(ox, y0, W + 40, H + 40);
+        nine(g, pick('card'), 62 / 2, ox + 20, y0 + 20, W, H, k * 2);
+        g.fillStyle = '#ffd24a'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.fillText('Thắp sáng xong!', ox + 20 + W / 2, y0 + 62);
+        for (let i = 0; i < 3; i++) { const big = i === 1 ? 1.15 : 1, sz = 55 * big; g.drawImage(pick(i < 2 ? 'star' : 'star_off'), ox + 20 + W / 2 - 62 + i * 62 - sz / 2, y0 + 20 + H / 2 - 50 - (i === 1 ? 7 : 0) - sz / 2, sz, sz); }
+        g.drawImage(pick('gift'), ox + 20 + W - 70, y0 + 20 + H - 80, 40, 40);
+        g.drawImage(pick('lock'), ox + 20 + 30, y0 + 20 + H - 76, 30, 30);
+        g.drawImage(pick('hand'), ox + 20 + W / 2 - 20, y0 + 20 + H - 100, 39, 50);
+        g.textAlign = 'left'; g.fillStyle = '#ccd'; g.font = '16px sans-serif'; g.fillText(label, ox, y0 - 8);
+    }
+    // jars on a shelf: hidden jar old/new next to a real jar position
+    g.drawImage(old('jar_hidden'), 1420, 300, 150, 180); g.drawImage(neu.jar_hidden, 1600, 300, 150, 180);
+    g.drawImage(neu.jar_hidden, 1600, 520, 150, 180);
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(140,140,150)'; g.fillRect(1600, 520, 150, 180); g.restore();
+    g.fillText('lọ "?" cũ / mới, dưới: mới khi chưa với tới (tô xám)', 1420, 290);
+    show(sh);
+    return await window.SAVE_PNG('extras', sh);
+};
+
+// the digit sprites (digits.js): big, then as the game shows them on jar badges, vine tags and pads
+import { DIGITS } from './digits.js';
+window.digits = async (k = 2) => {
+    const map = await (await fetch('legacy/atlas_map.json')).json();
+    const img = new Image(); img.src = 'legacy/atlas.png'; await img.decode();
+    const old = n => { const f = map.frames[n], c = cv(f.w * k, f.h * k); c.getContext('2d').drawImage(img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c; };
+    const D = {}; for (let n = 0; n < 10; n++) D[n] = DIGITS['digit_' + n][3](k);
+    const tint = (c, col) => {
+        const t = cv(c.width, c.height), g = t.getContext('2d');
+        g.drawImage(c, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, t.width, t.height);
+        g.globalCompositeOperation = 'destination-in'; g.drawImage(c, 0, 0); return t;
+    };
+    // a number of height h (px) centred on (x, y), like the game will lay them out
+    const num = (g, str, x, y, h, col) => {
+        const cs = [...str].map(ch => tint(D[ch], col)), ws = cs.map(c => c.width / c.height * h), tw = ws.reduce((a, b) => a + b, 0) - (cs.length - 1) * h * 0.06;
+        let cx = x - tw / 2;
+        cs.forEach((c, i) => { g.drawImage(c, cx, y - h / 2, ws[i], h); cx += ws[i] - h * 0.06; });
+    };
+    const sh = cv(1500, 620), g = sh.getContext('2d');
+    g.fillStyle = '#141a44'; g.fillRect(0, 0, sh.width, sh.height);
+    g.fillStyle = '#ccd'; g.font = '16px sans-serif';
+    g.fillText('digit_0 … digit_9 ở cỡ HD (cao 128), khung mỗi chữ vẽ viền đỏ mảnh', 20, 24);
+    let x = 20;
+    for (let n = 0; n < 10; n++) { g.drawImage(D[n], x, 40); g.strokeStyle = 'rgba(255,80,80,0.5)'; g.strokeRect(x + 0.5, 40.5, D[n].width - 1, D[n].height - 1); x += D[n].width + 14; }
+    // in game: badge on a jar (number #1b2550), vine tag (white), next to the old text labels
+    g.fillText('Trong game, cỡ thật: trái là nhãn chữ cũ, phải là chữ số hình (×1 và phóng ×3 để soi)', 20, 210);
+    const rows = [['8', 15], ['12', 15], ['47', 18], ['5', 20], ['105', 14]];
+    for (const [z, zoom] of [[1, 250], [3, 360]]) {
+        let bx = 20;
+        rows.forEach(([str, fs]) => {
+            // jar badge
+            const bw = 32 * z, bh = 23 * z, by = zoom - (z === 1 ? 20 : 0);
+            g.drawImage(old('badge'), bx, by, bw, bh);
+            g.fillStyle = '#1b2550'; g.font = `bold ${fs * z}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillText(str, bx + bw / 2, by + bh / 2 + 1);
+            g.drawImage(old('badge'), bx + bw + 6 * z, by, bw, bh);
+            num(g, str, bx + bw * 1.5 + 6 * z, by + bh / 2, fs * z * 0.95, '#1b2550');
+            // vine tag
+            const t = 30 * z, tx = bx + 2 * bw + 18 * z;
+            g.drawImage(old('tag'), tx, by - 4 * z, t, t);
+            g.fillStyle = '#fff'; g.font = `bold ${(fs + 3) * z}px Arial`; g.fillText(str, tx + t / 2, by - 4 * z + t / 2 + 1);
+            g.drawImage(old('tag'), tx + t + 6 * z, by - 4 * z, t, t);
+            num(g, str, tx + t * 1.5 + 6 * z, by - 4 * z + t / 2, (fs + 3) * z * 0.95, '#ffffff');
+            g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+            bx += (2 * bw + 2 * t + 40) * z * (z === 1 ? 1.6 : 1) / (z === 1 ? 1 : 1.0) + (z === 1 ? 40 : 30);
+        });
+        if (z === 3) break;
+    }
+    g.fillStyle = '#ccd'; g.font = '16px sans-serif';
+    show(sh);
+    return await window.SAVE_PNG('digits', sh);
+};

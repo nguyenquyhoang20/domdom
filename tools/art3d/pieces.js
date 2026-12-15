@@ -115,14 +115,14 @@ export function slot(k = 1) {
 
 // ------------------------------------------------------------------ glass jar (150 x 180) in layers
 // Jar units: radius 1 = 64 px. Base on y = 0, neck lip at 1.8, cork top 2.2.
-const JW = 150, JH = 180, JU = 62, JCY = 1.34;
-function jarProfile(inset = 0) {
+export const JW = 150, JH = 180, JU = 62, JCY = 1.34;
+export function jarProfile(inset = 0) {
     const pts = [[0, 0.02 + inset], [0.82 - inset, 0.02 + inset], [0.97 - inset, 0.1 + inset], [1.0 - inset, 0.28], [1.0 - inset, 1.18], [0.95 - inset, 1.42],
         [0.76 - inset, 1.6], [0.6 - inset, 1.68], [0.58 - inset, 1.84]];
     return pts.map(([r, y]) => new THREE.Vector2(Math.max(0.001, r), y));
 }
-function jarCam() { return tiltCam(JW, JH, JU, JCY, 0.2); }
-function jarScene() {
+export function jarCam() { return tiltCam(JW, JH, JU, JCY, 0.2); }
+export function jarScene() {
     const s = stage({ shadows: false, key: 2.2, fill: 1.1 });
     return s;
 }

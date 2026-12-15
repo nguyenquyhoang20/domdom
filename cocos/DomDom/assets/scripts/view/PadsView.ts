@@ -4,7 +4,7 @@ import { GameModel } from '../core/GameModel';
 import { spr } from './Art';
 import type { Emphasis } from './Hud';
 import { Layout } from './Layout';
-import { clearChildren, crownBadge, destroyDeep, hex, makeJar, mkLabel, mkNode, setDim, setPulse, shadowed } from './Widgets';
+import { Counter, clearChildren, crownBadge, destroyDeep, hex, makeJar, mkLabel, mkNode, setDim, setPulse, shadowed } from './Widgets';
 
 /**
  * The release pads on their shelf: jars with their firefly counts, and the extra pad that costs coins.
@@ -12,7 +12,7 @@ import { clearChildren, crownBadge, destroyDeep, hex, makeJar, mkLabel, mkNode, 
  */
 export class PadsView {
     readonly root: Node;
-    private labels: Array<Label | null> = [];
+    private counts: Array<Counter | null> = [];
     private padNodes: Node[] = [];
     private buyNode: Node | null = null;
     private buyPrice: Label | null = null;
@@ -42,7 +42,7 @@ export class PadsView {
     render(pairs: Set<string>, popIdx = -1) {
         const m = this.model;
         clearChildren(this.root);
-        this.labels = [];
+        this.counts = [];
         this.padNodes = [];
         this.buyNode = null;
         this.buyPrice = null;
@@ -60,15 +60,15 @@ export class PadsView {
                 this.buyPrice = shadowed(mkLabel(n, String(PRICE_PAD), HUD.minFont, hex(COLOR.gold), 11, -18));
                 n.on(Node.EventType.TOUCH_END, () => this.onBuy());
                 this.buyNode = n;
-                this.labels.push(null);
+                this.counts.push(null);
                 continue;
             }
             spr(n, 'slot', PAD_SIZE, PAD_SIZE);
             const s = m.pads[k];
-            if (!s) { this.labels.push(null); continue; }
+            if (!s) { this.counts.push(null); continue; }
             const jar = makeJar(n, m.pal[s.c], PAD_SIZE * 0.94, s.n);
             jar.node.setPosition(0, -1, 0);
-            this.labels.push(jar.label);
+            this.counts.push(jar.count);
             if (pairs.has(s.c)) crownBadge(n, PAD_SIZE);
             if (k === popIdx) {
                 jar.node.setScale(0.3, 0.3, 1);
@@ -81,8 +81,8 @@ export class PadsView {
     /** Updates only the firefly counts. */
     updateCounts() {
         this.model.pads.forEach((s, k) => {
-            const l = this.labels[k];
-            if (s && l && l.isValid) l.string = String(s.n);
+            const c = this.counts[k];
+            if (s && c) c.set(s.n);
         });
     }
 

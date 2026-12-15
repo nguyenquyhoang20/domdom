@@ -10,6 +10,8 @@ interface AtlasMap { size: number[]; scale?: number; frames: { [n: string]: Fram
 const frames: { [name: string]: SpriteFrame } = {};
 /** Texture pixels per design pixel of the loaded atlas (2 for atlas_hd). 9-sliced sprites are drawn at this size, then scaled down. */
 let atlasScale = 1;
+/** The sharp pictures were asked for but this device cannot hold them (or they are missing). */
+let hdBlocked = false;
 /** Largest texture side the device takes (0 = unknown). */
 function maxTexture(): number {
     try { return director.root!.device.capabilities.maxTextureSize || 0; } catch (e) { return 0; }
@@ -33,7 +35,7 @@ export function loadArt(done: () => void, hd = true) {
     resources.load('art/atlas' + sfx + '_map', JsonAsset, (err, j) => {
         const map = !err && j ? j.json as AtlasMap : null;
         const max = maxTexture();
-        if (hd && (!map || (max > 0 && Math.max(map.size[0], map.size[1]) > max))) { loadArt(done, false); return; }
+        if (hd && (!map || (max > 0 && Math.max(map.size[0], map.size[1]) > max))) { hdBlocked = true; loadArt(done, false); return; }
         if (!map) console.error('art/atlas_map', err);
         let left = 2;
         let atlas: ImageAsset | null = null;
@@ -64,6 +66,20 @@ export function loadArt(done: () => void, hd = true) {
 }
 
 export function hasArt(name: string): boolean { return !!frames[name]; }
+
+/** True when the sharp pictures (atlas_hd) are the ones loaded. */
+export function artIsHd(): boolean { return atlasScale > 1; }
+
+/** True when the sharp pictures were asked for at launch but this device could not take them. */
+export function artHdBlocked(): boolean { return hdBlocked; }
+
+/** Width / height of a picture (0 when it is missing). */
+export function artAspect(name: string): number {
+    const f = frames[name];
+    if (!f) return 0;
+    const r = f.rect;
+    return r.height ? r.width / r.height : 0;
+}
 
 /** A node with a sprite of the given picture, w x h design pixels. 9-sliced pictures stretch without blurring their edges. */
 export function spr(parent: Node, name: string, w: number, h: number, x = 0, y = 0, color?: Color): Sprite {

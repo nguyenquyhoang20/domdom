@@ -1,9 +1,10 @@
 import { sys } from 'cc';
+import { GfxChoice, Tier, resolveTier } from '../core/Display';
 
 // How much the device draws. 'high': the sharp pictures (atlas_hd, bg_hd) and fireflies that fly with beating wings
 // and a tail of light. 'low': the normal pictures and glowing dots, for small or old phones.
 
-export type GfxTier = 'high' | 'low';
+export type GfxTier = Tier;
 
 export const gfx = { tier: 'high' as GfxTier, fancy: true, hd: true };
 
@@ -16,6 +17,9 @@ export function autoTier(): GfxTier {
     if (sys.isMobile && cores <= 4 && mem <= 3) return 'low';
     return 'high';
 }
+
+/** Draws with the player's choice (Cài đặt → Đồ hoạ). The sharp pictures only change when the art is loaded again. */
+export function applyChoice(c: GfxChoice) { setTier(resolveTier(c, autoTier())); }
 
 export function setTier(t: GfxTier) {
     gfx.tier = t;

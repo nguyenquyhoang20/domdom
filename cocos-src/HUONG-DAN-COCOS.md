@@ -15,8 +15,10 @@ assets/scripts/
 │                        điều khiển luồng màn chơi, popup, xu
 ├─ config/
 │  └─ GameConfig.ts      mọi con số cố định: luật, giá, thời gian, kích thước, màu giao diện
-├─ core/                 luật chơi thuần, không vẽ gì (không import 'cc')
+├─ core/                 logic thuần, không import 'cc' (chạy được trong tools/picture-test.js)
 │  ├─ GameModel.ts       tạo màn, chạm lọ, đom đóm bay, Đom Đóm Chúa, thắng/thua
+│  ├─ Display.ts         phép tính cho phần vẽ: mức đồ hoạ chọn trong Cài đặt (Tự động/Cao/Thấp),
+│  │                     xếp chữ số của số đếm, khi nào báo "độ nét đổi khi mở lại"
 │  └─ Types.ts           kiểu dữ liệu: điểm tranh, lọ, bệ, trạng thái
 ├─ data/
 │  ├─ Levels.ts          danh sách 100 màn: 4 tranh gốc (mỗi ký tự = 1 điểm sáng) + 96 tranh từ 48 chủ đề vẽ tay
@@ -27,7 +29,7 @@ assets/scripts/
 │  ├─ PixelArt.ts        bút vẽ nền và cảnh: hình tròn, đa giác, đường, sóng…
 │  └─ Difficulty.ts      bảng độ khó từng màn
 ├─ services/
-│  ├─ Save.ts            lưu xu, sao, màn đã mở, chuỗi quà ngày, cài đặt âm thanh và ngôn ngữ (trên máy)
+│  ├─ Save.ts            lưu xu, sao, màn đã mở, chuỗi quà ngày, cài đặt âm thanh, ngôn ngữ và đồ hoạ (trên máy)
 │  ├─ I18n.ts            Tiếng Việt / English: mọi chữ trên màn hình viết dạng L('tiếng Việt', 'English')
 │  ├─ Sound.ts           âm thanh + nhạc nền tạo bằng Web Audio (không cần file âm thanh)
 │  └─ Platform.ts        nút Back của Android (bản app và bản web), thoát game, mở trang bảo mật
@@ -36,11 +38,12 @@ assets/scripts/
    ├─ Tutorial.ts        màn hướng dẫn (các bước dắt tay người chơi mới)
    ├─ Coach.ts           lớp phủ hướng dẫn: vùng sáng, bàn tay chỉ, khung lời dẫn, nút Bỏ qua
    ├─ Art.ts             nạp ảnh atlas (bản thường hoặc nét cao), hàm spr() và sizeSpr()
-   ├─ Gfx.ts             mức đồ hoạ theo máy: cao (ảnh nét gấp đôi, đom đóm có cánh) hoặc thấp
-   ├─ Widgets.ts         khối dựng sẵn: nút, nhãn, lọ, Đom Đóm Chúa, dây leo, vương miện
+   ├─ Gfx.ts             mức đồ hoạ: cao (ảnh nét gấp đôi, đom đóm có cánh) hoặc thấp; "Tự động" chọn theo máy
+   ├─ Widgets.ts         khối dựng sẵn: nút, nhãn, lọ, Đom Đóm Chúa, dây leo, vương miện; mkCount() viết số
+   │                     bằng hình chữ số digit_0…9 (chung atlas với lọ, không vỡ mạch vẽ), atlas cũ thì dùng nhãn chữ
    ├─ Layout.ts          chia chỗ trên màn hình cho từng màn
    ├─ Background.ts      nền rừng đêm, đom đóm bay lượn
-   ├─ PictureView.ts     bức tranh trong khung gỗ
+   ├─ PictureView.ts     bức tranh trong khung gỗ (vầng sáng và chấm bóng tạo sẵn lúc dựng màn, xem "Số lần vẽ")
    ├─ BoardView.ts       tủ lọ
    ├─ PadsView.ts        bệ thả
    ├─ Effects.ts         đom đóm bay, vòng sáng, chữ bay, màn gọi Chúa
@@ -53,7 +56,7 @@ assets/scripts/
 ```
 
 **Nguyên tắc:**
-- `core/` chỉ chứa luật chơi, không biết gì về hình ảnh. Khi có chuyện xảy ra, nó báo cho `FireflyGame` qua `GameListener`, và `FireflyGame` bảo các phần trong `view/` vẽ lại.
+- `core/` chỉ chứa logic thuần, không import `cc`: luật chơi, và các phép tính nhỏ cho phần vẽ (`Display.ts`) để kiểm tra được bằng `node tools/picture-test.js`. Khi có chuyện xảy ra, nó báo cho `FireflyGame` qua `GameListener`, và `FireflyGame` bảo các phần trong `view/` vẽ lại.
 - Muốn đổi một con số (giá, thời gian, cỡ, màu), sửa trong `config/GameConfig.ts`. Các con số của HUD (độ mờ, thời gian đứng yên, cỡ chữ…) nằm trong mục `HUD` của file này.
 - Muốn đổi độ khó từng màn, sửa trong `data/Difficulty.ts`.
 
@@ -94,11 +97,12 @@ Project thật dùng ảnh thay cho hình vẽ bằng code:
 - **Nơi lưu:** `assets/resources/art/`. Mỗi ảnh có hai bản:
   - bản thường: `atlas.png`, `atlas_map.json`, `bg.jpg`;
   - bản nét gấp đôi: `atlas_hd.png`, `atlas_hd_map.json`, `bg_hd.jpg`.
-- **Cách nạp:** `Art.ts` nạp bản nét cao khi mức đồ hoạ là "cao" (`Gfx.ts` tự chọn theo số nhân và RAM của máy) và GPU nhận được ảnh cỡ đó; nếu không thì nạp bản thường. Ảnh có viền co giãn (9-slice) phải đổi cỡ bằng `sizeSpr()`, không đặt thẳng `setContentSize`, để viền không bị to gấp đôi trên bản nét cao.
+- **Cách nạp:** `Art.ts` nạp bản nét cao khi mức đồ hoạ là "cao" và GPU nhận được ảnh cỡ đó; nếu không thì nạp bản thường. Mức đồ hoạ người chơi chọn trong Cài đặt (Tự động / Cao / Thấp, lưu trong save); "Tự động" để `Gfx.ts` chọn theo số nhân và RAM của máy. Đổi mức thì kiểu đom đóm bay đổi ngay, còn ảnh nét cao chỉ đổi ở lần mở game sau (bảng Cài đặt báo khi còn khác). Ảnh có viền co giãn (9-slice) phải đổi cỡ bằng `sizeSpr()`, không đặt thẳng `setContentSize`, để viền không bị to gấp đôi trên bản nét cao.
 - **Tô màu:** ảnh xám (ruột lọ, nút, quả cầu màn chơi, bụng đèn của đom đóm) được tô màu trong game bằng `Sprite.color`.
+- **Số lần vẽ (draw call):** hình cùng atlas vẽ chung một lần chỉ khi nằm liền nhau trong bộ đệm vẽ. Nhãn chữ (`Label`) vẽ riêng từng cái, nên số đếm dùng hình chữ số. Hình tạo dần trong lúc chơi (giữa lúc đom đóm bay được tạo rồi xoá) bị rải khắp các bộ đệm và mỗi cái tốn một lần vẽ: lớp nào có nhiều hình thì tạo sẵn cả lớp lúc dựng màn, ẩn bằng màu trong suốt (alpha 0 không tốn gì). Màn 100 nhờ vậy chỉ tốn 25–43 lần vẽ khi chơi (đo: `cc.director.root.device.numDrawCalls`).
 
 **Ảnh được dựng 3D bằng three.js rồi chụp lại** trong `tools/art3d/` (kiểu hoạt hình 3D mềm):
-- `firefly.js`: linh vật đom đóm (mặt, mắt, cánh, bụng đèn, vương miện); `pieces.js`: lọ, khung, kệ, xu, nút; `scenery.js`: nền rừng đêm; `boosts.js`: 8 icon trợ giúp; `studio.js`: ánh sáng, chất liệu và hàm chụp.
+- `firefly.js`: linh vật đom đóm (mặt, mắt, cánh, bụng đèn, vương miện); `pieces.js`: lọ, khung, kệ, xu, nút; `scenery.js`: nền rừng đêm; `boosts.js`: 8 icon trợ giúp; `extras.js`: lọ "?", bóng đèn, khung popup, sao, quà, khoá, bàn tay chỉ; `digits.js`: chữ số `digit_0`…`digit_9` (trắng, cao 64, rộng theo chữ số, game tô màu bằng `Sprite.color`); `studio.js`: ánh sáng, chất liệu và hàm chụp.
 - `build.js` là danh sách mọi ảnh (tên, cỡ, viền 9-slice). Ảnh chưa vẽ lại bằng 3D lấy từ atlas 2D cũ trong `tools/art3d/legacy/`.
 
 Cách vẽ lại:
@@ -108,7 +112,7 @@ Cách vẽ lại:
 3. Mở http://localhost:8094/tools/art3d/ và gõ `PREVIEW(2)` để xem atlas, hoặc `SAVE()` để ghi cả hai bản vào project.
 4. Build lại game.
 
-Trang thử `/tools/art3d/lab.html` (cùng cấu hình) dựng từng phần riêng để xem khi chỉnh: `sheet()` (linh vật), `fliers()` (đom đóm bay theo màu bình), `boosts()` (icon trợ giúp ở cỡ 54 và 46 px).
+Trang thử `/tools/art3d/lab.html` (cùng cấu hình) dựng từng phần riêng để xem khi chỉnh: `sheet()` (linh vật), `fliers()` (đom đóm bay theo màu bình), `boosts()` (icon trợ giúp ở cỡ 54 và 46 px), `extras()` (hình nhỏ cũ/mới và popup thắng), `digits()` (chữ số trên huy hiệu lọ và thẻ dây leo).
 
 Công cụ 2D cũ `tools/art/art.js` (cấu hình `art`) không còn dùng để ghi atlas nữa.
 
