@@ -45,7 +45,7 @@ assets/scripts/
    ├─ Effects.ts         đom đóm bay, vòng sáng, chữ bay, màn gọi Chúa
    ├─ Juice.ts           hiệu ứng thêm: vệt sáng khi xong một hàng, chữ khen combo, sóng xung kích + rung khi gọi Chúa
    ├─ Fireworks.ts       pháo sáng khi qua màn
-   ├─ Hud.ts             hàng đầu (Màn N, ↻, xu), nút Gợi ý, vòng Chúa, thanh tiến độ
+   ├─ Hud.ts             hàng đầu (Màn N, ↻, xu), nút Trợ giúp và Gợi ý, vòng Chúa, thanh tiến độ
    ├─ Toast.ts           thông báo ngắn, có hàng chờ
    ├─ ModalLayer.ts      khung popup, xếp chồng được, biết xử lý nút Back
    └─ Screens.ts         popup thắng, thua, bản đồ (có nút Quà), quà mỗi ngày, các câu hỏi lại
@@ -122,6 +122,7 @@ Project thật dùng ảnh thay cho hình vẽ bằng code:
 Đặc tả đầy đủ ở `design/ux/hud.md`. Tóm tắt những gì đã làm:
 - **Hàng đầu:** nút "Màn N" (mở bản đồ, chấm đỏ khi có quà chưa nhận), nút ↻ nhỏ, ô xu. Không còn ô "12/196" và nút Quà cạnh tranh.
 - **Cạnh tranh, phía dưới:** nút Gợi ý bên trái (giá ghi bên dưới, chuyển đỏ khi thiếu xu), vòng Chúa bên phải.
+- **Túi trợ giúp:** nút "Trợ giúp" trên nút Gợi ý mở bảng 7 món mua bằng xu: Gợi ý 10, +1 bệ 30, Soi lọ 20, Gỡ dây leo 25, Xáo tủ 30, Trả lọ về tủ 30, Nạp vương miện 50 (giá ở `config/GameConfig.ts`, luật ở `core/GameModel.ts`). Món không dùng được thì mờ kèm lý do. Hộp thua có thêm "Trả lọ về tủ" và "Nạp vương miện". Mỗi món tính một lần dùng hỗ trợ. Icon lấy sprite `boost_<món>` nếu atlas có, không thì dùng hình có sẵn.
 - **Thanh tiến độ:** vạch sáng mảnh trên viền gỗ dưới tranh, dài ra theo điểm đã thắp, lóe sáng khi thắng.
 - **Nút sáng đúng lúc:** Gợi ý, ↻, "+1 bệ" thường để mờ, vẫn bấm được.
   - Gợi ý sáng và đập nhịp khi bệ còn 1 ô, hoặc khi đứng yên 8 giây mà không có đom đóm nào đang bay. Không sáng khi thiếu xu.

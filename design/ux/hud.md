@@ -43,6 +43,7 @@
 | 11 | Bệ sắp đầy | **mới**, chưa có | Theo tình huống |
 | 12 | Hướng dẫn đầu màn, mẹo, "Chúa sẵn sàng!", "Đom Đóm Chúa xN" | `toast()`, `floatText()` | Theo tình huống |
 | 13 | "Dùng hỗ trợ: tối đa 2 sao" | **mới**, hiện chỉ báo ở màn thắng | Theo tình huống |
+| 14 | Túi trợ giúp (7 món mua bằng xu) | nút "Trợ giúp" trên nút Gợi ý, `Hud.bag`, bảng `Screens.helpers()` | Luôn hiện |
 | 14 | Còn bao nhiêu điểm thì Chúa sẵn sàng | thông báo khi chạm vòng Chúa | Khi chạm |
 | 15 | Quà mỗi ngày | nút bên phải tranh, `refreshGift()` | Bỏ khỏi HUD lúc chơi |
 
@@ -124,12 +125,13 @@ Phương án đã chọn: **B, Chơi lại lên hàng đầu; Gợi ý và Chúa
 | **Ô xu** | Luôn hiện, dịu | Đồng xu + số | Khi số xu đổi (`save.onCoins`) | Số nảy nhẹ khi tăng hoặc giảm. Thiếu xu: ô xu rung, kèm thông báo "Không đủ xu" |
 | **Thanh tiến độ** | Luôn hiện, dịu | Thanh vàng mảnh trên viền gỗ dưới tranh, dài theo tỉ lệ điểm đã thắp / tổng; không có số | Mỗi điểm thắp | Dài ra mượt (0,2 s). Khi thắng, sáng lóe một lần |
 | **Gợi ý** | Mờ; sáng lên khi kẹt | Nút tròn bóng đèn, giá "10 xu" dưới nút | Kiểm tra liên tục | **Kẹt** là khi một trong hai điều sau đúng: bệ chỉ còn 1 ô trống, hoặc 8 giây không chạm *và* không còn đom đóm nào đang bay. Khi kẹt và đủ xu: hết mờ, đập nhịp nhẹ; hết kẹt thì mờ lại. Chạm thì lọ được gợi ý nảy 4 lần (như hiện tại) |
+| **Túi trợ giúp** | Luôn hiện | Nút tròn (túi quà; icon `boost_bag` khi có), chữ "Trợ giúp" dưới nút, đặt trên nút Gợi ý 150 px | — | Chạm mở bảng: số xu đang có, 7 dòng (icon, tên, một dòng mô tả, nút giá). Món không dùng được thì mờ và thay mô tả bằng lý do (chữ đỏ nhạt); thiếu xu thì giá đỏ, chạm vẫn báo "Không đủ xu". Mua xong bảng tự đóng. Trong màn hướng dẫn chạm chỉ báo "Xong hướng dẫn rồi mới dùng túi trợ giúp nhé." |
 | **Vòng Chúa** | Luôn hiện: dịu khi nạp, sáng khi đầy | Vòng nạp + vương miện, chữ "Chúa" dưới nút | Mỗi điểm thắp | Khi đầy: hào quang, đập nhịp, chữ bay "Chúa sẵn sàng!" (như hiện tại). Chạm thì báo còn bao nhiêu điểm |
 | **Bệ** | Luôn hiện | Hàng ô, lọ trên bệ có số đom đóm | Mỗi lần lọ lên hoặc rời bệ | Lọ nảy khi lên bệ. Bệ rung khi đầy mà vẫn chạm lọ (như hiện tại) |
 | **Bệ sắp đầy** | Theo tình huống | Ô trống cuối cùng có viền cam nhấp nháy chậm (~1 lần/giây). Không có chữ | Khi chỉ còn đúng 1 ô trống | Viền tắt khi có thêm ô trống hoặc ô đó được lấp |
 | **Ô "+1 bệ"** | Mờ; sáng lên khi bệ sắp đầy | Ô bệ khóa, "+1" và giá 30 xu | Cùng lúc với "Bệ sắp đầy" | Sáng lên và đập nhịp nhẹ (nếu đủ xu). Đã mua rồi thì không còn ô này, chỉ còn viền cam |
 | **Vương miện trên lọ** | Khi Chúa sẵn sàng | Vương miện nhỏ ở góc lọ đủ bộ 3 | Khi bộ ba thay đổi | Đập nhịp (như hiện tại) |
-| **"Dùng hỗ trợ: tối đa 2 sao"** | Lần đầu dùng hỗ trợ trong màn | Chữ bay 1 dòng, cạnh nút vừa bấm (Gợi ý hoặc +1 bệ) | Một lần mỗi màn | Bay lên rồi tan (như `floatText`) |
+| **"Dùng hỗ trợ: tối đa 2 sao"** | Lần đầu dùng hỗ trợ trong màn | Chữ bay 1 dòng, cạnh nút vừa bấm (Gợi ý, +1 bệ hoặc túi trợ giúp) | Một lần mỗi màn | Bay lên rồi tan (như `floatText`) |
 | **Tủ lọ** | Luôn hiện | Giữ nguyên (`renderBoard()`) | — | Giữ nguyên |
 
 *Nguồn: lựa chọn của người dùng (bệ sắp đầy: viền cam + "+1" sáng; Gợi ý sáng khi bệ còn 1 ô hoặc 8 giây đứng yên; Chơi lại hỏi lại nếu đã thắp điểm); phần "như hiện tại" lấy từ `drawMeter()`, `renderPads()`, `shakePads()`, `hint()`, `crownBadge()`.*
@@ -313,3 +315,20 @@ Kiểm tra trong trình duyệt ở khổ 720x1280 và 720x1560.
    - "làm mờ, sáng lên đúng lúc"
    - "hàng chờ thông báo"
    - "hỏi lại trước khi xóa tiến độ"
+
+---
+
+## Túi trợ giúp (15/12/2026)
+
+| Món | Giá | Làm gì | Mờ khi |
+|---|---|---|---|
+| Gợi ý | 10 | lọ nên chạm nảy 4 lần | không có lọ chạm được |
+| Thêm 1 bệ | 30 | mở ô bệ khoá | đã mở |
+| Soi lọ | 20 | lật mọi lọ "?" đang bị úp | không còn lọ úp ngoài tầm với |
+| Gỡ dây leo | 25 | bỏ hết dây leo | không còn dây leo |
+| Xáo tủ | 30 | chia lại lọ trên các ô cũ: màu đang cần ra ô với tới được trước, lọ có dây leo xuống cuối | tủ còn dưới 2 lọ |
+| Trả lọ về tủ | 30 | lọ trên bệ (ưu tiên lọ hết chỗ thắp, rồi lọ nhiều đom đóm) về ô trống chạm được | bệ trống |
+| Nạp vương miện | 50 | vương miện đầy ngay; có sẵn 3 lọ cùng màu trên bệ thì Chúa bay luôn | vương miện đã đầy |
+
+Mỗi món tính một lần dùng hỗ trợ (1 lần: tối đa 2 sao; từ 2 lần: 1 sao). **Hộp thua** xếp các cách cứu thành nút dài:
+"+1 bệ" (nếu còn khoá), "Trả lọ về tủ" (nếu có lọ trên bệ), "Nạp vương miện" (chỉ khi nạp xong gọi được Chúa ngay); nút "Chơi lại" ở dưới.
