@@ -209,3 +209,88 @@ window.digits = async (k = 2) => {
     show(sh);
     return await window.SAVE_PNG('digits', sh);
 };
+
+// the last small pictures (last.js): old | new, then as the game shows them (jar with vines and tag, count badge,
+// round buttons, the pad to buy next to a pad, the logo on the title background)
+import { LAST } from './last.js';
+import * as PC from './pieces.js';
+import { DIGITS as DG } from './digits.js';
+import { background as BG } from './scenery.js';
+window.last = async (k = 2) => {
+    const map = await (await fetch('legacy/atlas_map.json')).json();
+    const img = new Image(); img.src = 'legacy/atlas.png'; await img.decode();
+    const old = n => { const f = map.frames[n], c = cv(f.w * k, f.h * k); c.getContext('2d').drawImage(img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c; };
+    const neu = {}; for (const n in LAST) neu[n] = LAST[n][3](k);
+    const tint = (c, col, a = 1) => { const o = cv(c.width, c.height), g = o.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, o.width, o.height); g.globalCompositeOperation = 'destination-in'; g.globalAlpha = a; g.drawImage(c, 0, 0); return o; };
+    const num = (g, n, h, cx, cy, col) => {                       // digits as the game draws them (mkCount)
+        const ds = String(n).split('').map(d => tint(DG['digit_' + d][3](k), col));
+        const ws = ds.map(d => d.width / d.height * h), gap = h * 0.04, tw = ws.reduce((a, b) => a + b, 0) + gap * (ds.length - 1);
+        let x = cx - tw / 2; ds.forEach((d, i) => { g.drawImage(d, x, cy - h / 2, ws[i], h); x += ws[i] + gap; });
+    };
+    const sh = cv(1500, 980), g = sh.getContext('2d');
+    g.fillStyle = '#141a44'; g.fillRect(0, 0, sh.width, sh.height);
+    g.fillStyle = '#ccd'; g.font = '16px sans-serif';
+    // old | new at 1.5x the size the game uses on a 720-wide screen
+    const show = { vines: [120, 138], tag: [62, 62], badge: [62, 44], gear: [62, 62], restart: [62, 62], slot_buy: [96, 96], logo_title: [390, 120] };
+    let x = 20, y = 30;
+    for (const n in LAST) {
+        const [w, h] = show[n];
+        if (x + w * 2 + 30 > sh.width) { x = 20; y += 190; }
+        g.fillText(n, x, y);
+        const bgc = n === 'gear' || n === 'restart' ? '#5b6bd6' : null;
+        for (const [i, c] of [[0, old(n)], [1, neu[n]]]) {
+            const px = x + i * (w + 8);
+            if (bgc) { g.fillStyle = bgc; g.beginPath(); g.arc(px + w / 2, y + 14 + h / 2, w * 0.62, 0, 7); g.fill(); g.fillStyle = '#ccd'; }
+            g.drawImage(c, px, y + 14, w, h);
+            g.fillText(i ? 'mới' : 'cũ', px, y + 14 + h + 18);
+        }
+        x += w * 2 + 44;
+    }
+    // in the game: jars 110 px (s), as on a phone at 1.5x
+    const jar = (col, s, cx, by) => {                           // like makeJar, bottom at by
+        const jw = s * 0.86, jh = jw * 1.2, top = by - jh;
+        g.drawImage(tint(PC.jarFill(k), col), cx - jw / 2, top, jw, jh);
+        g.drawImage(tint(PC.jarBeads(0, k), col), cx - jw / 2, top, jw, jh);
+        g.drawImage(PC.jarShine(0, k), cx - jw / 2, top, jw, jh);
+        g.drawImage(PC.jarGlass(k), cx - jw / 2, top, jw, jh);
+    };
+    y = 470;
+    g.fillText('trong game', 20, y - 10);
+    for (const [vi, VN] of [[0, old], [1, n => neu[n]]]) {
+        const ox = 20 + vi * 560, s = 150;
+        g.fillStyle = '#3a2416'; g.fillRect(ox, y, 540, 210);              // the cabinet shelf
+        // 1) jar with vines and tag
+        let cx = ox + 90, by = y + 190;
+        jar('#ff5fa2', s, cx, by);
+        { const jw = s * 0.92, jh = jw * 1.15; g.drawImage(VN('vines'), cx - jw / 2, by - jh, jw, jh); }
+        { const t = s * 0.4, ty = by - s / 2 + s * 0.04; g.drawImage(VN('tag'), cx - t / 2, ty - t / 2, t, t); num(g, 3, s * 0.24 * 0.9, cx, ty + s * 0.01, '#ffffff'); }
+        // 2) jar with its count badge
+        cx = ox + 260; jar('#3fb6ff', s, cx, by);
+        { const bx = cx + s * 0.29, byy = by - s / 2 + s * 0.33; g.drawImage(VN('badge'), bx - s * 0.21, byy - s * 0.15, s * 0.42, s * 0.3); num(g, 9, s * 0.2 * 0.9, bx, byy - s * 0.008, '#1b2550'); }
+        // 3) the pad to buy next to a pad
+        cx = ox + 440; const P = 96 * 1.1;
+        g.drawImage(VN('slot_buy'), cx - P / 2, y + 20, P, P);
+        g.fillStyle = '#ffe9c8'; g.font = 'bold 28px sans-serif'; g.textAlign = 'center'; g.fillText('+1', cx, y + 20 + P / 2 - 4);
+        g.drawImage(PC.coin(k), cx - 16 * 1.1 - 12, y + 20 + P / 2 + 8, 24, 24); g.fillStyle = '#ffd24a'; g.font = 'bold 20px sans-serif'; g.fillText('30', cx + 14, y + 20 + P / 2 + 27);
+        g.drawImage(PC.slot(k), cx - P / 2, y + 20 + P + 6, P * 0.6, P * 0.6);
+        g.textAlign = 'left'; g.font = '16px sans-serif'; g.fillStyle = '#ccd';
+        // 4) round buttons with the icons
+        for (const [i, n] of [[0, 'gear'], [1, 'restart']]) {
+            const r = 76, bx = ox + 380 + i * 90, byy = y + 160;
+            g.drawImage(tint(PC.orb(k), '#5b6bd6'), bx - r / 2, byy - r / 2, r, r); g.drawImage(PC.orbGloss(k), bx - r / 2, byy - r / 2, r, r);
+            g.drawImage(VN(n), bx - r * 0.25, byy - r * 0.27, r * 0.5, r * 0.5);
+        }
+        g.fillText(vi ? 'mới' : 'cũ', ox, y + 230);
+    }
+    // the logo on the title background
+    const bg = BG(1), lw = 520, lh = 160;
+    for (const [vi, VN] of [[0, old], [1, n => neu[n]]]) {
+        const ox = 20 + vi * 740, oy = 720;
+        g.drawImage(bg, 0, bg.height * 0.3, bg.width, bg.height * 0.22, ox, oy, 700, 230);
+        g.drawImage(VN('logo_title'), ox + 90, oy + 35, lw, lh);
+    }
+    document.getElementById('out').innerHTML = ''; show2(sh);
+    function show2(c) { c.style.width = '100%'; document.getElementById('out').appendChild(c); }
+    window.__last = sh;                                        // SAVE_PNG would write into the game's art folder
+    return 'ok';
+};

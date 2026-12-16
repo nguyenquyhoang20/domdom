@@ -64,7 +64,7 @@ function jar(col = '#3fb6ff', beads = true) {
 }
 
 /** A thick round arrow along an arc (radius r, from angle a0 to a1, in the XY plane), with a cone head at a1. */
-function arcArrow(r, a0, a1, mat, thick = 0.13) {
+export function arcArrow(r, a0, a1, mat, thick = 0.13) {
     const g = new THREE.Group(), pts = [];
     for (let i = 0; i <= 40; i++) { const a = a0 + (a1 - a0) * i / 40; pts.push(V(Math.cos(a) * r, Math.sin(a) * r, 0)); }
     const curve = new THREE.CatmullRomCurve3(pts);

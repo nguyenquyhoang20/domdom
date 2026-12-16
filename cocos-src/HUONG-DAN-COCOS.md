@@ -117,7 +117,7 @@ Cách vẽ lại:
 3. Mở http://localhost:8094/tools/art3d/ và gõ `PREVIEW(2)` để xem atlas, hoặc `SAVE()` để ghi cả hai bản vào project.
 4. Build lại game.
 
-Trang thử `/tools/art3d/lab.html` (cùng cấu hình) dựng từng phần riêng để xem khi chỉnh: `sheet()` (linh vật), `fliers()` (đom đóm bay theo màu bình), `boosts()` (icon trợ giúp ở cỡ 54 và 46 px), `extras()` (hình nhỏ cũ/mới và popup thắng), `digits()` (chữ số trên huy hiệu lọ và thẻ dây leo).
+Trang thử `/tools/art3d/lab.html` (cùng cấu hình) dựng từng phần riêng để xem khi chỉnh: `sheet()` (linh vật), `fliers()` (đom đóm bay theo màu bình), `boosts()` (icon trợ giúp ở cỡ 54 và 46 px), `extras()` (hình nhỏ cũ/mới và popup thắng), `digits()` (chữ số trên huy hiệu lọ và thẻ dây leo), `last()` (7 hình đợt cuối, cũ cạnh mới, và cách chúng hiện trong game).
 
 Công cụ 2D cũ `tools/art/art.js` (cấu hình `art`) không còn dùng để ghi atlas nữa.
 
@@ -139,7 +139,7 @@ Công cụ 2D cũ `tools/art/art.js` (cấu hình `art`) không còn dùng để
 
 **Rung nhẹ** (`services/Haptics.ts`, kiểu rung ở `core/Haptics.ts`): chạm lọ 10 ms, xong một hàng 25 ms, gọi Chúa 45 ms, thắng là chuỗi nhịp ngắn, thua 80 ms. Dòng **Rung** trong Cài đặt chỉ hiện trên điện thoại rung được (Android, bản app); iPhone và máy tính không có. Mặc định bật.
 
-**Hình mới trong atlas** (`tools/art/art.js`): `hand` (bàn tay chỉ), `gear` (bánh răng), `logo_title` (chữ "Đom Đóm" vàng).
+**Hình đã vẽ lại 3D** (`tools/art3d`): mọi hình trong atlas, trừ 5 hình hiệu ứng mềm (`glow`, `ring`, `spark`, `core`, `band`) vẫn lấy từ atlas 2D cũ. Đợt cuối nằm trong `tools/art3d/last.js`: dây leo, thẻ gỗ trên dây leo, huy hiệu số trên lọ, bánh răng, mũi tên chơi lại, ô mua bệ (nét đứt trên viền để "+1" và giá nằm gọn bên trong) và chữ logo "Đom Đóm" có chiều sâu.
 
 ## Màn chơi (HUD)
 
