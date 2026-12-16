@@ -2,13 +2,14 @@
 //   atlas.png + atlas_map.json, bg.jpg            (scale 1: "Thấp" graphics, small phones)
 //   atlas_hd.png + atlas_hd_map.json, bg_hd.jpg   (scale 2: "Cao" graphics)
 // Open tools/art3d/index.html through tools/serve.ps1 (-SaveDir cocos/DomDom/assets/resources/art), run SAVE().
-// Sprites not redrawn in 3D yet are taken from legacy/atlas.png (the old 2D art).
+// Sprites not redrawn in 3D (only the soft effects: glow, ring, spark, core, band) are taken from legacy/atlas.png.
 import { THREE, cv, stage, front, shoot, halo, toPx, disc, rad, lin } from './studio.js';
 import { firefly, crown } from './firefly.js';
 import * as P from './pieces.js';
 import { background } from './scenery.js';
 import { BOOSTS } from './boosts.js';
 import { EXTRAS } from './extras.js';
+import { LAST } from './last.js';
 import { DIGITS } from './digits.js';
 
 // ------------------------------------------------------------------ the firefly pictures
@@ -98,6 +99,7 @@ const SPRITES = {
     ...Object.fromEntries(Object.entries(BOOSTS).map(([n, f]) => [n, [96, 96, null, f]])),
     // the small pictures redrawn after the first set (same names and sizes as the old 2D ones), and the digits 0-9
     ...EXTRAS,
+    ...LAST,
     ...DIGITS,
     // the mascot in full colour
     mascot_king: [256, 256, null, k => mascot({ crown: true, mood: 'happy' }, 256, 256, k)],
