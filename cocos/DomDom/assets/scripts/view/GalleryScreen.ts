@@ -38,8 +38,8 @@ function ownSheet(n: Node, sheet: PictureSheet) {
 }
 
 /**
- * "Bộ sưu tập": the finished pictures of the levels won, 12 to a page, with their stars and names. Pictures not won
- * yet stay hidden behind a "?". Tapping a picture shows it big, with a button to play that level again.
+ * "Bộ sưu tập": the finished pictures of the levels won, 12 to a page, with their stars. Pictures not won
+ * yet stay hidden behind a "?". Tapping a picture shows it big, with its name and a button to play that level again.
  */
 export class GalleryScreen {
     constructor(private readonly modals: ModalLayer, private readonly toaster: Toaster) { }
@@ -64,14 +64,12 @@ export class GalleryScreen {
                     spr(frames, 'frame', FRAME, FRAME, x, y + 18);
                     sheetSprite(pics, sheet.frames[j], PIC, x, y + 18);
                     const st = save.starsOf(i);
-                    for (let s = 0; s < 3; s++) spr(stars, s < st ? 'star' : 'star_off', 24, 24, x - 26 + s * 26, y - 58);
-                    const name = shadowed(mkLabel(texts, L(LEVELS[i].name, LEVELS[i].en), 17, hex(COLOR.text), x, y - 84));
-                    name.overflow = Label.Overflow.SHRINK;
-                    name.node.getComponent(UITransform)!.setContentSize(176, 24);
+                    for (let s = 0; s < 3; s++) spr(stars, s < st ? 'star' : 'star_off', 30, 30, x - 32 + s * 32, y - 62);
+                    // the name shows in the big view: names are long and words on screen stay 24 px or more
                     cell.on(Node.EventType.TOUCH_END, () => this.picture(i, on));
                 } else {
                     sheetSprite(pics, sheet.frames[j], PIC, x, y + 18);
-                    shadowed(mkLabel(texts, L(`Màn ${i + 1}`, `Level ${i + 1}`), 18, hex(COLOR.textSoft), x, y - 66, false));
+                    shadowed(mkLabel(texts, L(`Màn ${i + 1}`, `Level ${i + 1}`), HUD.minFont, hex(COLOR.textSoft), x, y - 68, false));
                     cell.on(Node.EventType.TOUCH_END, () => this.toaster.show(L(`Thắng Màn ${i + 1} để thấy tranh này`, `Win level ${i + 1} to see this picture`)));
                 }
             });

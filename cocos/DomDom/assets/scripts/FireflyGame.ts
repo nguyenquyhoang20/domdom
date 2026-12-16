@@ -170,7 +170,14 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
 
     /** "Bộ sưu tập", from the title screen or over the map; "Chơi lại" there plays that level. */
     private openGallery() {
-        this.gallery.open({ play: i => { this.title.hide(true); this.startLevel(i); } });
+        this.gallery.open({
+            play: i => {
+                const fromTitle = this.title.shown;
+                this.title.hide(true);
+                this.startLevel(i);
+                if (fromTitle && getSave().dailyStatus().canClaim) this.openDaily();     // as "Chơi" on the title does
+            },
+        });
     }
 
     /** "Chơi" on the title screen: the level behind it starts (and the tutorial's first step, or today's gift). */

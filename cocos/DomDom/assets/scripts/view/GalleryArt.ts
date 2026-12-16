@@ -33,14 +33,18 @@ function stamps(colour: string, cell: number): { halo: HTMLCanvasElement | null;
     if (!night) {
         const s = Math.ceil(cell * 2.2), m = s / 2;
         halo = canvas(s, s);
-        const g = halo.getContext('2d')!, grd = g.createRadialGradient(m, m, 0, m, m, m);
-        grd.addColorStop(0, rgba(colour, 0.42));
-        grd.addColorStop(1, rgba(colour, 0));
-        g.fillStyle = grd;
-        g.fillRect(0, 0, s, s);
+        const g = halo.getContext('2d');
+        if (g) {
+            const grd = g.createRadialGradient(m, m, 0, m, m, m);
+            grd.addColorStop(0, rgba(colour, 0.42));
+            grd.addColorStop(1, rgba(colour, 0));
+            g.fillStyle = grd;
+            g.fillRect(0, 0, s, s);
+        }
     }
     const s = Math.ceil(cell), m = s / 2, r = cell * 0.45;
-    const bead = canvas(s, s), g = bead.getContext('2d')!;
+    const bead = canvas(s, s), g = bead.getContext('2d');
+    if (!g) return { halo, bead };
     const grd = g.createRadialGradient(m - r * 0.35, m - r * 0.35, r * 0.1, m, m, r);
     grd.addColorStop(0, mix(colour, 255, night ? 0.12 : 0.38));
     grd.addColorStop(0.55, mix(colour, 0, 0));
@@ -73,6 +77,8 @@ function drawPicture(g: CanvasRenderingContext2D, level: number, x: number, y: n
         g.drawImage(b, ox + (k % w + 0.5) * cell - b.width / 2, oy + (Math.floor(k / w) + 0.5) * cell - b.height / 2);
     }
     g.restore();
+    // give the stamp canvases back now (iOS Safari limits the canvas memory of a page)
+    for (const c in made) { const st = made[c]; st.bead.width = st.bead.height = 0; if (st.halo) st.halo.width = st.halo.height = 0; }
 }
 
 /** A picture not won yet: a dark tile with a question mark. */
@@ -99,8 +105,9 @@ function drawLocked(g: CanvasRenderingContext2D, x: number, y: number, s: number
 /** Pictures (level, or -1 for one not won yet) in a grid of `cols` columns, `tile` px each, as one texture. */
 export function pictureSheet(levels: number[], tile: number, cols: number): PictureSheet {
     const rows = Math.max(1, Math.ceil(levels.length / cols));
-    const cv = canvas(cols * tile, rows * tile), g = cv.getContext('2d')!;
-    levels.forEach((lv, j) => {
+    const cv = canvas(cols * tile, rows * tile), g = cv.getContext('2d');
+    // no 2D context (out of canvas memory): the tiles stay empty rather than the popup breaking
+    if (g) levels.forEach((lv, j) => {
         const x = (j % cols) * tile, y = Math.floor(j / cols) * tile;
         if (lv >= 0) drawPicture(g, lv, x, y, tile); else drawLocked(g, x, y, tile);
     });
@@ -111,6 +118,7 @@ export function pictureSheet(levels: number[], tile: number, cols: number): Pict
     const frames = levels.map((_, j) => {
         const sf = new SpriteFrame();
         sf.reset({ texture: tex, rect: new Rect((j % cols) * tile, Math.floor(j / cols) * tile, tile, tile), originalSize: new Size(tile, tile), offset: new Vec2(0, 0) });
+        sf.packable = false;            // keep it out of the dynamic atlas: no 2048² copy for a picture shown for a moment
         return sf;
     });
     let gone = false;
@@ -122,6 +130,7 @@ export function pictureSheet(levels: number[], tile: number, cols: number): Pict
             frames.forEach(f => f.destroy());
             tex.destroy();
             img.destroy();
+            cv.width = cv.height = 0;       // the canvas memory is freed now, not whenever the garbage collector runs
         },
     };
 }

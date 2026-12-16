@@ -20,7 +20,7 @@ export const VERSION = '1.0.1';
 
 /**
  * The screen the game opens on: the night forest, the King firefly and the game's name (the same art as the
- * app icon and the store picture), a big "Chơi" button, then "Hướng dẫn" and "Cài đặt", and the privacy link.
+ * app icon and the store picture), a big "Chơi" button, then "Hướng dẫn", "Bộ sưu tập" and "Cài đặt", and the privacy link.
  * It covers the play screen, which waits paused underneath.
  */
 export class TitleScreen {
@@ -75,6 +75,9 @@ export class TitleScreen {
         op.opacity = 0;
         tween(op).to(0.35, { opacity: 255 }).start();
     }
+
+    /** The screen is up (not hidden or fading out). */
+    get shown(): boolean { return !!this.root; }
 
     /** Redraws the texts in the current language (the language was switched in Settings). */
     refresh(playText: string) {

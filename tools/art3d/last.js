@@ -138,6 +138,7 @@ export function slotBuy(k = 1) {
 }
 
 // ------------------------------------------------------------------ "Đom Đóm" logo (520 x 160): candy gold letters with depth
+// The font is Windows' Segoe UI Black (as the old 2D logo): rebuild the atlas on Windows, or the logo comes out in Arial.
 export function logoTitle(k = 1) {
     const W = 520 * k, H = 160 * k, c = cv(W, H), g = c.getContext('2d');
     const text = 'Đom Đóm', font = p => `900 ${p}px "Segoe UI Black", "Segoe UI", Arial, sans-serif`;

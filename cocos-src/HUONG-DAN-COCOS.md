@@ -61,7 +61,7 @@ assets/scripts/
 ```
 
 **Nguyên tắc:**
-- `core/` chỉ chứa logic thuần, không import `cc`: luật chơi, và các phép tính nhỏ cho phần vẽ (`Display.ts`) để kiểm tra được bằng `node tools/picture-test.js`. Khi có chuyện xảy ra, nó báo cho `FireflyGame` qua `GameListener`, và `FireflyGame` bảo các phần trong `view/` vẽ lại.
+- `core/` chỉ chứa logic thuần, không import `cc`: luật chơi, và các phép tính nhỏ cho phần vẽ (`Display.ts`), Bộ sưu tập (`Gallery.ts`) và kiểu rung (`Haptics.ts`) để kiểm tra được bằng `node tools/picture-test.js`. Khi có chuyện xảy ra, nó báo cho `FireflyGame` qua `GameListener`, và `FireflyGame` bảo các phần trong `view/` vẽ lại.
 - Muốn đổi một con số (giá, thời gian, cỡ, màu), sửa trong `config/GameConfig.ts`. Các con số của HUD (độ mờ, thời gian đứng yên, cỡ chữ…) nằm trong mục `HUD` của file này.
 - Muốn đổi độ khó từng màn, sửa trong `data/Difficulty.ts`.
 
@@ -85,7 +85,7 @@ assets/scripts/
 - Code dưới `data/` không được import `cc` và chỉ dùng hàm có từ ES2015 (không `padEnd`, `includes`, `Object.values`…), vì bot và kiểm tra chạy nó trong Node.
 
 **Kiểm tra và xem tranh** (cần Node.js):
-- `node tools/picture-test.js`: kiểm mọi luật trên (lưới đúng cỡ, đủ màu, màu khác xa, nhân vật đủ to và không bị cắt, trăng không bị che, tủ lọ không tràn…).
+- `node tools/picture-test.js`: kiểm mọi luật trên (lưới đúng cỡ, đủ màu, màu khác xa, nhân vật đủ to và không bị cắt, trăng không bị che, tủ lọ không tràn…), cùng mức đồ hoạ, chia trang Bộ sưu tập và kiểu rung.
 - `node tools/picture-sheet.js <ảnh.png> [--cols=N] <số màn…>`: vẽ các màn đã thắp hết vào một ảnh, ví dụ `node tools/picture-sheet.js nhom.png --cols=6 41 42 43`.
 - **Gửi người dùng duyệt:** vẽ xong một nhóm chủ đề thì dựng một ảnh gồm cả bản đơn và bản cảnh của nhóm, lưu trong `docs/superpowers/specs/tranh-ro/` (như `nhom-A.png`), gửi ảnh đó và chờ người dùng duyệt rồi mới làm nhóm sau. Ảnh tổng cả 96 màn: `tat-ca-1.png` … `tat-ca-4.png`.
 - Sửa tranh xong thì chạy lại bot cân bằng (mục "Cân bằng độ khó").
@@ -135,9 +135,9 @@ Công cụ 2D cũ `tools/art/art.js` (cấu hình `art`) không còn dùng để
 
 **Âm thanh** (`services/Sound.ts`): tiếng chạm, đom đóm thắp sáng, Chúa, thắng, thua, xu, nút, và nhạc nền êm. Tất cả được tạo bằng Web Audio lúc chạy, nên không có file âm thanh nào. Âm thanh bắt đầu sau lần chạm đầu tiên (luật của trình duyệt). Bật/tắt riêng âm thanh và nhạc nền trong **Cài đặt** (nút bánh răng trên bản đồ, hoặc ở màn hình mở đầu).
 
-**Bộ sưu tập** (`view/GalleryScreen.ts`): mở từ nút ở màn hình mở đầu hoặc nút "Bộ sưu tập" trong Bản đồ. Mỗi trang 12 tranh (3 cột × 4 hàng), mở ở trang có tranh thắng xa nhất. Tranh đã thắng hiện bản thắp sáng, sao và tên; tranh chưa thắng là ô tối có dấu "?". Bấm tranh để xem lớn, có nút **Chơi lại**. Lần đầu thắng một màn, popup thắng có thêm dòng "Tranh mới trong Bộ sưu tập (n/100)". Không lưu thêm gì: tranh đã thắng là màn có sao. Tranh vẽ bằng canvas 2D (`view/GalleryArt.ts`), mỗi trang một texture, huỷ khi popup đóng (kể cả khi mọi popup đóng cùng lúc).
+**Bộ sưu tập** (`view/GalleryScreen.ts`): mở từ nút ở màn hình mở đầu hoặc nút "Bộ sưu tập" trong Bản đồ. Mỗi trang 12 tranh (3 cột × 4 hàng), mở ở trang có tranh thắng xa nhất. Tranh đã thắng hiện bản thắp sáng và sao; tranh chưa thắng là ô tối có dấu "?" và số màn. Bấm tranh để xem lớn kèm tên, có nút **Chơi lại** (bấm từ màn hình mở đầu thì quà mỗi ngày vẫn hiện như khi bấm Chơi). Tên không hiện trong lưới vì tên dài mà chữ trên màn hình phải từ 24 px trở lên. Lần đầu thắng một màn, popup thắng có thêm dòng "Tranh mới trong Bộ sưu tập (n/100)". Không lưu thêm gì: tranh đã thắng là màn có sao. Tranh vẽ bằng canvas 2D (`view/GalleryArt.ts`), mỗi trang một texture, huỷ khi popup đóng (kể cả khi mọi popup đóng cùng lúc), không chép vào atlas động, và trả luôn bộ nhớ canvas (iPhone giới hạn bộ nhớ canvas của trang).
 
-**Rung nhẹ** (`services/Haptics.ts`, kiểu rung ở `core/Haptics.ts`): chạm lọ 10 ms, xong một hàng 25 ms, gọi Chúa 45 ms, thắng là chuỗi nhịp ngắn, thua 80 ms. Dòng **Rung** trong Cài đặt chỉ hiện trên điện thoại rung được (Android, bản app); iPhone và máy tính không có. Mặc định bật.
+**Rung nhẹ** (`services/Haptics.ts`, kiểu rung ở `core/Haptics.ts`): chạm lọ 15 ms (ngắn hơn thì mô tơ rung của máy rẻ không kịp quay), xong một hàng 25 ms, gọi Chúa 45 ms, thắng là chuỗi nhịp ngắn, thua 80 ms. Dòng **Rung** trong Cài đặt chỉ hiện trên điện thoại rung được (Android, bản app); iPhone và máy tính không có. Mặc định bật.
 
 **Hình đã vẽ lại 3D** (`tools/art3d`): mọi hình trong atlas, trừ 5 hình hiệu ứng mềm (`glow`, `ring`, `spark`, `core`, `band`) vẫn lấy từ atlas 2D cũ. Đợt cuối nằm trong `tools/art3d/last.js`: dây leo, thẻ gỗ trên dây leo, huy hiệu số trên lọ, bánh răng, mũi tên chơi lại, ô mua bệ (nét đứt trên viền để "+1" và giá nằm gọn bên trong) và chữ logo "Đom Đóm" có chiều sâu.
 

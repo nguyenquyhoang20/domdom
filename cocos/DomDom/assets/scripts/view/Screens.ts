@@ -93,7 +93,7 @@ export class Screens {
         ], fresh ? 580 : 540, card => {
             if (fresh) {
                 shadowed(mkLabel(card, L(`Tranh mới trong Bộ sưu tập (${fresh.collected}/${fresh.total})`, `New picture in your Collection (${fresh.collected}/${fresh.total})`),
-                    22, hex(COLOR.gold), 0, -148, false, 540));
+                    HUD.minFont, hex(COLOR.gold), 0, -150, false, 540));
             }
             for (let i = 0; i < 3; i++) {
                 const big = i === 1 ? 1.15 : 1;

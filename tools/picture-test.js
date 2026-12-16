@@ -220,7 +220,8 @@ test('rung nhẹ: chạm lọ ngắn nhất, thắng là chuỗi nhịp ngắn',
     const { HAPTIC } = load('core/Haptics.js');
     const total = p => (Array.isArray(p) ? p : [p]).reduce((a, b) => a + b, 0);
     for (const k of ['pick', 'row', 'king', 'win', 'lose']) assert.ok(total(HAPTIC[k]) > 0, k);
-    assert.ok(HAPTIC.pick <= 15, 'chạm lọ phải rất ngắn');
+    assert.ok(HAPTIC.pick <= 20, 'chạm lọ phải rất ngắn');
+    assert.ok(HAPTIC.pick >= 15, 'nhưng đủ dài để mô tơ rung của máy rẻ kịp quay (dưới ~15 ms thường không cảm thấy)');
     for (const k of ['row', 'king', 'lose']) assert.ok(total(HAPTIC[k]) > HAPTIC.pick, k);
     assert.ok(Array.isArray(HAPTIC.win) && HAPTIC.win.length % 2 === 1, 'thắng: rung-nghỉ-rung, kết thúc bằng rung');
     assert.ok(total(HAPTIC.win) <= 400, 'thắng không rung quá lâu');
