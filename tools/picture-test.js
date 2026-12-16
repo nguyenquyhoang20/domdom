@@ -184,6 +184,55 @@ test('báo độ nét đổi khi mở lại chỉ khi lần sau thật sự đ�
     assert.strictEqual(sharpnessPending(false, false, true), false, 'chọn thấp trên máy đó');
 });
 
+// ------------------------------------------------------------------ picture collection, vibration
+const gal = () => load('core/Gallery.js');
+test('bộ sưu tập: 100 tranh chia 9 trang 12 tranh, trang cuối 4 tranh', () => {
+    const { galleryPageCount, galleryPageLevels } = gal();
+    assert.strictEqual(galleryPageCount(100), 9);
+    assert.deepStrictEqual(galleryPageLevels(0, 100), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    assert.deepStrictEqual(galleryPageLevels(8, 100), [96, 97, 98, 99]);
+    assert.deepStrictEqual(galleryPageLevels(9, 100), [], 'trang ngoài danh sách');
+});
+test('đếm tranh đã thắng, bỏ qua 0 sao và màn ngoài danh sách', () => {
+    const { collectedCount } = gal();
+    assert.strictEqual(collectedCount({ 0: 3, 5: 1, 7: 0, 120: 2, '-1': 3 }, 100), 2);
+    assert.strictEqual(collectedCount({}, 100), 0);
+});
+test('mở bộ sưu tập ở trang có tranh thắng gần nhất', () => {
+    const { galleryStartPage } = gal();
+    assert.strictEqual(galleryStartPage({ 0: 3, 30: 2 }, 100), 2);
+    assert.strictEqual(galleryStartPage({ 99: 1 }, 100), 8);
+    assert.strictEqual(galleryStartPage({}, 100), 0, 'chưa có tranh nào');
+    assert.strictEqual(galleryStartPage({ 150: 3 }, 100), 0, 'màn ngoài danh sách');
+});
+test('chấm tranh: hàng ngắn lặp ký tự cuối như trong game', () => {
+    const { pictureColours } = gal();
+    const pal = { a: '#111111', b: '#222222', c: '#333333' };
+    assert.deepStrictEqual(pictureColours(['ab', 'c'], pal), { w: 2, h: 2, colours: ['#111111', '#222222', '#333333', '#333333'] });
+});
+test('màu trời đêm (tối) không có quầng sáng', () => {
+    const { isNightColour } = gal();
+    assert.strictEqual(isNightColour('#0b1030'), true);
+    assert.strictEqual(isNightColour('#ffd23a'), false);
+    assert.strictEqual(isNightColour('#3a8f3a'), false);
+});
+test('rung nhẹ: chạm lọ ngắn nhất, thắng là chuỗi nhịp ngắn', () => {
+    const { HAPTIC } = load('core/Haptics.js');
+    const total = p => (Array.isArray(p) ? p : [p]).reduce((a, b) => a + b, 0);
+    for (const k of ['pick', 'row', 'king', 'win', 'lose']) assert.ok(total(HAPTIC[k]) > 0, k);
+    assert.ok(HAPTIC.pick <= 15, 'chạm lọ phải rất ngắn');
+    for (const k of ['row', 'king', 'lose']) assert.ok(total(HAPTIC[k]) > HAPTIC.pick, k);
+    assert.ok(Array.isArray(HAPTIC.win) && HAPTIC.win.length % 2 === 1, 'thắng: rung-nghỉ-rung, kết thúc bằng rung');
+    assert.ok(total(HAPTIC.win) <= 400, 'thắng không rung quá lâu');
+});
+test('chỉ hiện dòng Rung trên điện thoại rung được', () => {
+    const { canVibrate } = load('core/Haptics.js');
+    assert.strictEqual(canVibrate(true, { vibrate() { return true; } }), true);
+    assert.strictEqual(canVibrate(false, { vibrate() { return true; } }), false, 'máy tính có hàm rung nhưng không có máy rung');
+    assert.strictEqual(canVibrate(true, {}), false, 'iPhone không có hàm rung');
+    assert.strictEqual(canVibrate(true, undefined), false);
+});
+
 // ------------------------------------------------------------------ run
 let failed = 0;
 try { compile(); } catch (e) { console.error('Không dịch được code TypeScript.'); process.exit(1); }

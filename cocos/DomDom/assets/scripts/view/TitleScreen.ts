@@ -10,6 +10,8 @@ export interface TitleActions {
     play(): void;
     tutorial(): void;
     settings(): void;
+    /** "Bộ sưu tập": the pictures already lit. */
+    gallery(): void;
     privacy(): void;
 }
 
@@ -60,8 +62,9 @@ export class TitleScreen {
         tween(play.node).delay(0.6).repeatForever(tween<Node>()
             .to(0.7, { scale: new Vec3(1.05, 1.05, 1) }, { easing: 'sineOut' })
             .to(0.7, { scale: new Vec3(1, 1, 1) }, { easing: 'sineIn' })).start();
-        tr(mkButton(root, '', 250, 80, -136, -372, hex(COLOR.button), hex(COLOR.text), () => on.tutorial(), 28).label, () => L('Hướng dẫn', 'How to play'));
-        tr(mkButton(root, '', 250, 80, 136, -372, hex(COLOR.button), hex(COLOR.text), () => on.settings(), 28).label, () => L('Cài đặt', 'Settings'));
+        tr(mkButton(root, '', 210, 80, -222, -372, hex(COLOR.button), hex(COLOR.text), () => on.tutorial(), 26).label, () => L('Hướng dẫn', 'How to play'));
+        tr(mkButton(root, '', 210, 80, 0, -372, hex(COLOR.button), hex(COLOR.text), () => on.gallery(), 26).label, () => L('Bộ sưu tập', 'Collection'));
+        tr(mkButton(root, '', 210, 80, 222, -372, hex(COLOR.button), hex(COLOR.text), () => on.settings(), 26).label, () => L('Cài đặt', 'Settings'));
 
         const foot = Math.min(-470, bottom + 70);
         const link = tr(shadowed(mkLabel(root, '', HUD.minFont - 2, hex(COLOR.textSoft), 0, foot, false)), () => L('Chính sách bảo mật', 'Privacy policy'));

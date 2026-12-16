@@ -1,5 +1,6 @@
 import { Node, Sprite, UITransform, Vec3, tween } from 'cc';
 import { COLOR, WINDOW_ROWS } from '../config/GameConfig';
+import { isNightColour } from '../core/Gallery';
 import { GameModel } from '../core/GameModel';
 import { Px } from '../core/Types';
 import { sizeSpr, spr } from './Art';
@@ -7,12 +8,6 @@ import { Layout } from './Layout';
 import { clearChildren, hex, mixHex, mkNode } from './Widgets';
 
 const ASLEEP = 0, AWAKE = 1, LIT = 2;
-
-/** Night-sky colours: their lit beads get no halo and no shine, just the bead. */
-function isNight(color: string): boolean {
-    const k = hex(color);
-    return k.r * 0.3 + k.g * 0.59 + k.b * 0.11 < 80;
-}
 
 /**
  * The night picture in its wooden frame: one bead per dot, drawn asleep (small, dimmed), awake (in the 3 rows being
@@ -73,7 +68,7 @@ export class PictureView {
         this.lit = [];
         this.rowLeft = new Array(m.H).fill(0);
         const c = this.dot;
-        const glows = m.px.map(p => !isNight(m.pal[p.c]));
+        const glows = m.px.map(p => !isNightColour(m.pal[p.c]));
         m.px.forEach((p, i) => {
             const pos = this.local(p);
             this.halos.push(glows[i] ? spr(this.glowLayer, 'glow', c * 1.7, c * 1.7, pos.x, pos.y, hex(m.pal[p.c], 0)) : null);

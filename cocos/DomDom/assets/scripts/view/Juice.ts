@@ -1,6 +1,7 @@
 import { Node, UIOpacity, Vec3, tween } from 'cc';
 import { DESIGN_H, DESIGN_W } from '../config/GameConfig';
 import { L } from '../services/I18n';
+import { haptic } from '../services/Haptics';
 import { sound } from '../services/Sound';
 import { spr } from './Art';
 import { clearChildren, destroyDeep, hex, mixHex, mkLabel, mkNode, shadowed } from './Widgets';
@@ -84,6 +85,7 @@ export class Juice {
         this.streak = this.time - this.lastRow < COMBO_GAP ? this.streak + 1 : 1;
         this.lastRow = this.time;
         sound.rowDone(this.streak - 1);
+        haptic('row');
 
         // the band of light
         const dur = 0.4;

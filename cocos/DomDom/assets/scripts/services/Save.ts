@@ -11,6 +11,7 @@ const KEY = 'domdom.save.v1';
 export interface Settings {
     sound: boolean;
     music: boolean;
+    vibrate: boolean;                           // Cài đặt → Rung (only shown on phones that can)
     lang: Lang;
     gfx: GfxChoice;                             // Cài đặt → Đồ hoạ: 'auto' follows the device
 }
@@ -54,7 +55,7 @@ export class Save {
         if (!this.d.seen) this.d.seen = {};
         const set: Partial<Settings> = this.d.settings || {};
         this.d.settings = {
-            sound: set.sound !== false, music: set.music !== false,
+            sound: set.sound !== false, music: set.music !== false, vibrate: set.vibrate !== false,
             // players from before the language setting keep Vietnamese; new players get the device's language
             lang: set.lang === 'vi' || set.lang === 'en' ? set.lang : loaded ? 'vi' : deviceLang(),
             gfx: parseGfxChoice(set.gfx),
@@ -68,7 +69,7 @@ export class Save {
 
     hasSeen(tip: string): boolean { return !!this.d.seen[tip]; }
 
-    setSetting(key: 'sound' | 'music', on: boolean) { this.d.settings[key] = on; this.persist(); }
+    setSetting(key: 'sound' | 'music' | 'vibrate', on: boolean) { this.d.settings[key] = on; this.persist(); }
 
     /** Switches the game's language and remembers it. */
     chooseLang(l: Lang) { this.d.settings.lang = l; this.persist(); setLang(l); }

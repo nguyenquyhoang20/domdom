@@ -1,10 +1,12 @@
 import { _decorator, Component, Input, Node, ResolutionPolicy, Vec3, input, screen, sys, view } from 'cc';
 import { DESIGN_H, DESIGN_W, FLIGHT_TIME, HARD_BONUS, HUD, PAD_SIZE, PRICE_HINT, PRICE_KING, PRICE_PAD, PRICE_RETURN, PRICE_REVEAL, PRICE_SHUFFLE, PRICE_VINES,
 } from './config/GameConfig';
+import { collectedCount } from './core/Gallery';
 import { GameListener, GameModel, KingSummon } from './core/GameModel';
 import { Px } from './core/Types';
 import { TUTORIAL_LEVEL } from './data/Levels';
 import { allowLeave, canQuit, listenBack, openPrivacy, quit } from './services/Platform';
+import { haptic } from './services/Haptics';
 import { getSave } from './services/Save';
 import { sound } from './services/Sound';
 import { loadArt } from './view/Art';
@@ -20,6 +22,7 @@ import { Layout } from './view/Layout';
 import { ModalLayer } from './view/ModalLayer';
 import { PadsView } from './view/PadsView';
 import { PictureView } from './view/PictureView';
+import { GalleryScreen } from './view/GalleryScreen';
 import { HelperId, HelperItem, Screens } from './view/Screens';
 import { TitleScreen } from './view/TitleScreen';
 import { Toaster, ToastZone } from './view/Toast';
@@ -55,6 +58,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     private toaster!: Toaster;
     private modals!: ModalLayer;
     private screens!: Screens;
+    private gallery!: GalleryScreen;
     private title!: TitleScreen;
     private tutorial!: Tutorial;
 
@@ -65,7 +69,8 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     private idle = 0;                           // seconds since the player last touched the screen (popup time not counted)
     private pairKey = '';                       // colours one jar short of a King, to know when the cabinet needs a redraw
     private boostNoted = false;                 // "tối đa 2 sao" already shown this level
-    private lastWin: { stars: number; earned: number } | null = null;
+    /** fresh = first win of the level: its picture just joined "Bộ sưu tập". */
+    private lastWin: { stars: number; earned: number; fresh: boolean } | null = null;
 
     start() {
         getSave();                                  // loads the save first: it sets the language
@@ -141,6 +146,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.modals = new ModalLayer(ui);
         this.fireworks = new Fireworks(ui, this.layout);              // above the popups: the win popup opens under it
         this.screens = new Screens(this.modals, this.toaster);
+        this.gallery = new GalleryScreen(this.modals, this.toaster);
         this.title = new TitleScreen(ui, () => this.layout.screenH);
         this.tutorial = new Tutorial(this, new Coach(ui, () => this.layout.screenH, () => this.skipTutorial()));
     }
@@ -158,7 +164,13 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             tutorial: () => { this.title.hide(true); this.startLevel(TUTORIAL_LEVEL, true); },
             settings: () => this.openSettings(),
             privacy: () => openPrivacy(),
+            gallery: () => this.openGallery(),
         });
+    }
+
+    /** "Bộ sưu tập", from the title screen or over the map; "Chơi lại" there plays that level. */
+    private openGallery() {
+        this.gallery.open({ play: i => { this.title.hide(true); this.startLevel(i); } });
     }
 
     /** "Chơi" on the title screen: the level behind it starts (and the tutorial's first step, or today's gift). */
@@ -201,7 +213,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
 
     /** A tap on the jar in cell k (by the player, or by the tutorial's coach mark). */
     pick(k: number) {
-        if (this.model.pick(k) === 'pad') sound.pick();
+        if (this.model.pick(k) === 'pad') { sound.pick(); haptic('pick'); }
     }
 
     // ---------------------------------------------------------------- flow
@@ -266,14 +278,15 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.picture.markDirty();
         this.hud.flashProgress();
         sound.win();
+        haptic('win');
         if (m.levelIdx < 0) {                                                           // the tutorial: no stars, no coins
             getSave().firstTime('tutorial');
             this.tutorial.end();
-            this.lastWin = { stars: 3, earned: 0 };
+            this.lastWin = { stars: 3, earned: 0, fresh: false };
         } else {
-            const stars = m.stars();
+            const stars = m.stars(), fresh = getSave().starsOf(m.levelIdx) === 0;
             const { earned } = getSave().result(m.levelIdx, stars, m.hard ? HARD_BONUS : 0);
-            this.lastWin = { stars, earned };
+            this.lastWin = { stars, earned, fresh };
             if (earned > 0) this.scheduleOnce(() => sound.coin(), WIN_POPUP_DELAY + 0.75);
         }
         if (!reducedMotion()) this.picture.celebrate();
@@ -289,12 +302,13 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             map: () => this.openMap(),
             replay: () => this.startLevel(m.levelIdx),
             next: () => { if (m.levelIdx + 1 < GameModel.LEVEL_COUNT) this.startLevel(m.levelIdx + 1); else this.screens.allClear(() => this.openMap()); },
-        });
+        }, w.fresh ? { collected: collectedCount(getSave().d.stars, GameModel.LEVEL_COUNT), total: GameModel.LEVEL_COUNT } : null);
     }
 
     private openMap() {
         this.screens.map({
             pick: i => this.startLevel(i),
+            gallery: () => this.openGallery(),
             giftClaimed: () => this.hud.setGift(false),
             closed: () => this.resume(),
             back: () => this.leaveRequest(),
@@ -549,6 +563,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             () => { this.kingAnims = Math.max(0, this.kingAnims - 1); },
             at => { if (gen === this.gen) this.juice.shockwave(at, col); });
         sound.king();
+        haptic('king');
         const first = getSave().firstTime('king');                           // the tutorial explains it in its own words
         if (first && !this.tutorial.active) {
             this.toaster.show(L(`Đom Đóm Chúa!\n${sources.length} lọ cùng màu hợp lại,\nthắp ${e.total} điểm ở mọi nơi\nvà giải phóng bệ.`, `Firefly King!\n${sources.length} jars of one colour joined,\nlit ${e.total} dots everywhere\nand freed the pads.`), 3.5, 'must');
@@ -563,6 +578,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     levelLost() {
         const m = this.model;
         sound.lose();
+        haptic('lose');
         this.screens.lose({ pad: m.padCount < m.maxPads, ret: m.returnTarget() >= 0, king: m.kingHelps() }, {
             buyPad: () => this.buyPad(),
             returnJar: () => this.returnJar(this.pads.padPos(0)),

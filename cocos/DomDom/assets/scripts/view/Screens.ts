@@ -3,6 +3,7 @@ import { COLOR, HUD, PRICE_KING, PRICE_PAD, PRICE_RETURN } from '../config/GameC
 import { isHard } from '../data/Difficulty';
 import { LEVEL_COUNT } from '../data/Levels';
 import { DAILY, getSave } from '../services/Save';
+import { haptic, vibrationAvailable } from '../services/Haptics';
 import { sound } from '../services/Sound';
 import { artHdBlocked, artIsHd, hasArt, spr } from './Art';
 import { applyChoice, gfx } from './Gfx';
@@ -21,6 +22,8 @@ export interface MapActions {
     closed(): void;
     /** Back button while the map is on top (the player wants to leave the game). */
     back(): void;
+    /** "Bộ sưu tập" button: opens the collection over the map. */
+    gallery(): void;
     /** The gear button (top left). */
     settings(): void;
 }
@@ -79,13 +82,19 @@ export class Screens {
             [{ label: L('Bản đồ', 'Map'), primary: true, onClick: () => map() }], 420, undefined, { onBack: close => { close(); map(); } });
     }
 
-    win(stars: number, earned: number, hard: boolean, on: { map(): void; replay(): void; next(): void }) {
+    /** fresh = the first win of this level: its picture just joined the collection (collected of total). */
+    win(stars: number, earned: number, hard: boolean, on: { map(): void; replay(): void; next(): void },
+        fresh: { collected: number; total: number } | null = null) {
         const msg = (hard ? L('Vượt qua màn khó! ', 'Hard level beaten! ') : '') + ['', L('Tốt lắm!', 'Well done!'), L('Rất giỏi!', 'Great!'), L('Hoàn hảo!', 'Perfect!')][stars];
         this.modals.show(L('Thắp sáng xong!', 'All lit up!'), '', [
             { label: L('Bản đồ', 'Map'), onClick: () => on.map() },
             { label: L('Chơi lại', 'Replay'), onClick: () => on.replay() },
             { label: L('Màn tiếp', 'Next'), primary: true, onClick: () => on.next() },
-        ], 540, card => {
+        ], fresh ? 580 : 540, card => {
+            if (fresh) {
+                shadowed(mkLabel(card, L(`Tranh mới trong Bộ sưu tập (${fresh.collected}/${fresh.total})`, `New picture in your Collection (${fresh.collected}/${fresh.total})`),
+                    22, hex(COLOR.gold), 0, -148, false, 540));
+            }
             for (let i = 0; i < 3; i++) {
                 const big = i === 1 ? 1.15 : 1;
                 const s = mkNode('star', card, 110, 110, -125 + i * 125, 80 + (i === 1 ? 14 : 0));
@@ -194,7 +203,10 @@ export class Screens {
             }
             pageLabel.string = L(`Trang ${page + 1}`, `Page ${page + 1}`);
         };
-        this.modals.show(L(`Bản đồ  ·  ${save.totalStars()} sao`, `Map  ·  ${save.totalStars()} stars`), '', [{ label: L('Đóng', 'Close') }], 1040, card => {
+        this.modals.show(L(`Bản đồ  ·  ${save.totalStars()} sao`, `Map  ·  ${save.totalStars()} stars`), '', [
+            { label: L('Bộ sưu tập', 'Collection'), keep: true, onClick: () => on.gallery() },
+            { label: L('Đóng', 'Close') },
+        ], 1040, card => {
             grid = mkNode('grid', card, 560, 700, 0, 0);
             pageLabel = shadowed(mkLabel(card, '', HUD.minFont, hex(COLOR.textSoft), 0, -370));
             mkButton(card, '<', 88, 64, -180, -370, hex(COLOR.button), hex(COLOR.text), () => { if (page > 0) { page--; draw(); } });
@@ -276,14 +288,21 @@ export class Screens {
         }, { onBack: close => { close(); next(); } });
     }
 
-    /** Sound and music switches, the language, the graphics, the tutorial again, and the privacy policy. */
+    /** Sound, music and vibration switches, the language, the graphics, the tutorial again, and the privacy policy. */
     settings(on: SettingsActions) {
-        const save = getSave();
-        const close = this.modals.show(L('Cài đặt', 'Settings'), '', [{ label: L('Đóng', 'Close'), primary: true }], 830, card => {
-            this.toggleRow(card, 250, L('Âm thanh', 'Sound'), () => save.d.settings.sound, v => sound.setSound(v));
-            this.toggleRow(card, 160, L('Nhạc nền', 'Music'), () => save.d.settings.music, v => sound.setMusic(v));
+        const save = getSave(), vib = vibrationAvailable();
+        // rows 90 apart from the top; the "Rung" row (phones that can vibrate only) makes the card taller
+        let y = vib ? 295 : 250;
+        const next = () => { const v = y; y -= 90; return v; };
+        const close = this.modals.show(L('Cài đặt', 'Settings'), '', [{ label: L('Đóng', 'Close'), primary: true }], vib ? 920 : 830, card => {
+            this.toggleRow(card, next(), L('Âm thanh', 'Sound'), () => save.d.settings.sound, v => sound.setSound(v));
+            this.toggleRow(card, next(), L('Nhạc nền', 'Music'), () => save.d.settings.music, v => sound.setMusic(v));
+            if (vib) this.toggleRow(card, next(), L('Rung', 'Vibration'), () => save.d.settings.vibrate, v => {
+                save.setSetting('vibrate', v);
+                if (v) haptic('row');                                     // let the player feel it
+            });
             // language: the button shows the current one; tapping switches and reopens the popup in the new language
-            const row = mkNode('lang', card, 520, 80, 0, 70);
+            const row = mkNode('lang', card, 520, 80, 0, next());
             shadowed(mkLabel(row, L('Ngôn ngữ', 'Language'), 30, hex(COLOR.text), -130, 0));
             mkButton(row, getLang() === 'vi' ? 'Tiếng Việt' : 'English', 210, 68, 130, 0, hex(COLOR.button), hex(COLOR.gold), () => {
                 save.chooseLang(getLang() === 'vi' ? 'en' : 'vi');
@@ -292,7 +311,7 @@ export class Screens {
             }, 26);
             // graphics: auto (the device's guess, shown in brackets) → high → low; the fireflies change at once,
             // the sharp pictures next time the game opens (a note says so while they differ)
-            const g = mkNode('gfx', card, 520, 80, 0, -20);
+            const gy = next(), g = mkNode('gfx', card, 520, 80, 0, gy);
             shadowed(mkLabel(g, L('Đồ hoạ', 'Graphics'), 30, hex(COLOR.text), -130, 0));
             const choice = save.d.settings.gfx, tierName = gfx.tier === 'high' ? L('Cao', 'High') : L('Thấp', 'Low');
             const text = choice === 'auto' ? `${L('Tự động', 'Auto')} (${tierName})` : tierName;
@@ -304,10 +323,10 @@ export class Screens {
             }, 24);
             if (sharpnessPending(gfx.hd, artIsHd(), artHdBlocked())) {
                 shadowed(mkLabel(card, L('Độ nét ảnh sẽ đổi khi mở lại game', 'Picture quality changes on next launch'),
-                    HUD.minFont, hex(COLOR.textSoft), 0, -74, false, 520));
+                    HUD.minFont, hex(COLOR.textSoft), 0, gy - 54, false, 520));
             }
-            mkButton(card, L('Xem lại hướng dẫn', 'Replay the tutorial'), 420, 76, 0, -146, hex(COLOR.button), hex(COLOR.text), () => on.tutorial(), 26);
-            const link = shadowed(mkLabel(card, L('Chính sách bảo mật', 'Privacy policy'), HUD.minFont, hex(COLOR.textSoft), 0, -226, false));
+            mkButton(card, L('Xem lại hướng dẫn', 'Replay the tutorial'), 420, 76, 0, gy - 126, hex(COLOR.button), hex(COLOR.text), () => on.tutorial(), 26);
+            const link = shadowed(mkLabel(card, L('Chính sách bảo mật', 'Privacy policy'), HUD.minFont, hex(COLOR.textSoft), 0, gy - 206, false));
             link.node.on(Node.EventType.TOUCH_END, () => on.privacy());
         });
     }
