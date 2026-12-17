@@ -65,7 +65,7 @@ export class ModalLayer {
                 if (b.keep) { if (b.onClick) b.onClick(close); return; }
                 close();
                 if (b.onClick) b.onClick(close);
-            }, bw < 180 ? 22 : 26);
+            }, bw < 180 ? 24 : 26);
             if (b.made) b.made(btn.node, bw, 72);
         });
         card.setScale(0.85, 0.85, 1);

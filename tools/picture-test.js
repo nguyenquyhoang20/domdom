@@ -465,7 +465,9 @@ test('khu rừng: 100 chỗ đốm sáng cố định, cách nhau ít nhất 24 
         assert.ok(Math.hypot(a.x - 560, a.y - 180) >= 110, 'đè mặt trăng');
         for (let j = 0; j < i; j++) assert.ok(Math.hypot(a.x - FOREST_LIGHTS[j].x, a.y - FOREST_LIGHTS[j].y) >= 24, 'hai đốm sát nhau');
     });
-    assert.ok(FOREST_LIGHTS.slice(0, 40).every(p => p.y >= 450), '40 màn đầu sáng trong tán cây trước, rồi mới lên trời');
+    const { CANOPY_LIGHTS } = load('core/Forest.js');
+    assert.strictEqual(CANOPY_LIGHTS, 40);
+    assert.ok(FOREST_LIGHTS.slice(0, CANOPY_LIGHTS).every(p => p.y >= 450), '40 màn đầu sáng trong tán cây trước, rồi mới lên trời');
 });
 test('khu rừng: đốm sáng không đè mascot, logo, nút, chân trang, nút Trang trí, đồ trang trí, trên mọi chiều cao', () => {
     const { FOREST_LIGHTS, uiZones, lightRect, decorRect, DECORS } = load('core/Forest.js');
