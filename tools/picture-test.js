@@ -234,6 +234,38 @@ test('chỉ hiện dòng Rung trên điện thoại rung được', () => {
     assert.strictEqual(canVibrate(true, undefined), false);
 });
 
+// ------------------------------------------------------------------ tranh biết hát (dân ca)
+test('đọc nốt: tên nốt, quãng tám, phách, nghỉ, dấu hết câu đầu', () => {
+    const { parseSong } = load('core/Melody.js');
+    const r = parseSong('A4/1 C5/0.5 -/1 | E5/2');
+    assert.strictEqual(r.phrase, 3);
+    assert.strictEqual(r.notes.length, 4);
+    assert.deepStrictEqual(r.notes.map(n => n.beats), [1, 0.5, 1, 2]);
+    assert.strictEqual(r.notes[0].f, 440);
+    assert.ok(Math.abs(r.notes[1].f - 523.25) < 0.01);
+    assert.strictEqual(r.notes[2].f, 0, 'nghỉ');
+    assert.ok(Math.abs(r.notes[3].f - 659.26) < 0.01);
+    assert.ok(Math.abs(parseSong('F#4/1').notes[0].f - 369.99) < 0.01, 'dấu thăng');
+});
+test('mỗi nhóm 10 màn một bài, màn hướng dẫn dùng bài đầu', () => {
+    const { songFor } = load('core/Melody.js');
+    assert.deepStrictEqual([-1, 0, 9, 10, 55, 99].map(songFor), [0, 0, 0, 1, 5, 9]);
+});
+test('10 bài dân ca đọc được, đủ dài, trong tầm C4–C6, câu đầu 4–7 giây', () => {
+    const { parseSong, BEAT } = load('core/Melody.js'), { SONGS } = load('data/Melodies.js');
+    assert.strictEqual(SONGS.length, 10);
+    for (const song of SONGS) {
+        assert.ok(song.vi && song.en, 'thiếu tên bài');
+        const { notes, phrase } = parseSong(song.notes);
+        const sounding = notes.filter(n => n.f > 0);
+        assert.ok(sounding.length >= 12, song.vi + ': ít nốt quá');
+        for (const n of sounding) assert.ok(n.f >= 261.6 && n.f <= 1046.6, song.vi + ': nốt ngoài C4–C6 ' + n.f);
+        assert.ok(phrase > 0 && phrase < notes.length, song.vi + ': thiếu dấu | sau câu đầu');
+        const secs = notes.slice(0, phrase).reduce((a, n) => a + n.beats, 0) * BEAT;
+        assert.ok(secs >= 4 && secs <= 7, song.vi + ': câu đầu dài ' + secs.toFixed(1) + ' giây');
+    }
+});
+
 // ------------------------------------------------------------------ run
 let failed = 0;
 try { compile(); } catch (e) { console.error('Không dịch được code TypeScript.'); process.exit(1); }

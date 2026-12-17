@@ -85,17 +85,15 @@ Mục tiêu chung: người chơi có việc để làm mỗi ngày, có chỗ t
 - Hình 3D vẽ bằng `tools/art3d` như mọi hình khác; gửi người dùng ảnh mẫu duyệt trước khi ghi vào atlas.
 
 ### 5. Tranh biết hát
-- 10 bài dân ca, mỗi nhóm 10 màn một bài (Màn 1–10 bài 1, …). Màn hướng dẫn dùng bài 1.
+- **Đổi ý 17/12:** người dùng bỏ dân ca ("đừng dân ca nữa, phát nhạc tự chế nhưng kiểu vui vui"). Dùng 10 giai điệu
+  **tự sáng tác**, vui tươi, nhịp nhanh và nảy, giọng Đô trưởng (hợp hợp âm Am–F–C–G của nhạc nền).
+- 10 bài, mỗi nhóm 10 màn một bài (Màn 1–10 bài 1, …). Màn hướng dẫn dùng bài 1.
 - Mỗi hàng tranh sáng lên phát **nốt tiếp theo** của bài (hết bài thì quay lại đầu), thay cho chuông leo dần. Giữ
   tiếng lấp lánh nhỏ đi kèm.
-- Thắp xong tranh: phát **câu đầu của bài** (khoảng 4–6 giây) thay tiếng thắng cũ; nhạc nền nhỏ đi trong lúc đó.
+- Thắp xong tranh: phát **câu đầu của bài** (khoảng 4–7 giây) thay tiếng thắng cũ; nhạc nền nhỏ đi trong lúc đó.
 - Xem tranh lớn trong Bộ sưu tập: có nút "♪" phát câu đầu của bài của tranh đó.
 - Tắt cùng nút **Âm thanh** trong Cài đặt.
-- Chỉ giai điệu (không lời). Dân ca truyền thống, không dùng bản phối hay bài có tác giả.
-- Nốt nhạc chép theo trí nhớ, nên trước khi đưa vào game làm **trang nghe thử** (cùng tiếng đàn của game) để người
-  dùng nghe từng bài và duyệt; bài nào sai thì sửa hoặc thay bài khác.
-- Danh sách dự kiến (chốt trên trang nghe thử): Bắc kim thang, Lý cây bông, Trống cơm, Cò lả, Inh lả ơi, Lý ngựa ô,
-  Qua cầu gió bay, Lý cây đa, Ru con Nam Bộ, Đi cấy.
+- Có **trang nghe thử** (cùng tiếng đàn của game) gửi người dùng nghe; bài nào chưa vui thì sửa.
 
 ## Không làm
 Bảng xếp hạng, nhiệm vụ cần mạng, mua bằng tiền thật, kéo thả đồ trang trí, bán lại đồ, nhiệm vụ tuần. Không đổi luật
@@ -117,7 +115,7 @@ chơi, giá trợ giúp hay quà mỗi ngày.
 - **Khu rừng:** module thuần `core/Forest.ts` (100 chỗ đốm sáng sinh theo hạt giống trong các vùng cây, danh sách
   đồ trang trí với giá và chỗ) + lớp vẽ trên ảnh nền của màn hình mở đầu + bảng Trang trí. Phương án bỏ: cho kéo thả
   đồ (khó trên màn hình nhỏ, dễ che nút).
-- **Giai điệu:** dân ca (người dùng chọn) thay vì giai điệu tự sinh. Bài hát là dữ liệu chữ (tên nốt + độ dài) trong
+- **Giai điệu:** ban đầu chọn dân ca, sau đó người dùng đổi sang giai điệu tự sáng tác, vui tươi. Bài hát là dữ liệu chữ (tên nốt + độ dài) trong
   `data/Melodies.ts`, phát bằng bộ tạo tiếng sẵn có của `services/Sound.ts`.
 
 ## Quyết định sau khi soát (tôi tự quyết, người dùng có thể đổi)
