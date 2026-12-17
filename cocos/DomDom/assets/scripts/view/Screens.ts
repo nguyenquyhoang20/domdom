@@ -3,6 +3,7 @@ import { COLOR, HUD, PRICE_KING, PRICE_PAD, PRICE_RETURN } from '../config/GameC
 import { isHard } from '../data/Difficulty';
 import { LEVEL_COUNT } from '../data/Levels';
 import { DAILY, getSave } from '../services/Save';
+import { rewardsWaiting } from '../services/Progress';
 import { haptic, vibrationAvailable } from '../services/Haptics';
 import { sound } from '../services/Sound';
 import { artHdBlocked, artIsHd, hasArt, spr } from './Art';
@@ -65,8 +66,12 @@ export interface SettingsActions {
  */
 export class Screens {
     private mapGiftDot: Node | null = null;
+    private mapQuestDot: Node | null = null;
 
     constructor(private readonly modals: ModalLayer, private readonly toaster: Toaster) { }
+
+    /** The red dot on the map's "Nhiệm vụ" (a quest, the day's chest or a badge tier waiting), if the map is open. */
+    setQuestDot(on: boolean) { if (this.mapQuestDot && this.mapQuestDot.isValid) this.mapQuestDot.active = on; }
 
     /** Sparks flying out of a star that just landed on the win popup. */
     private starBurst(card: Node, at: Vec3, big: number) {
@@ -206,7 +211,10 @@ export class Screens {
         };
         this.modals.show(L(`Bản đồ  ·  ${save.totalStars()} sao`, `Map  ·  ${save.totalStars()} stars`), '', [
             { label: L('Bộ sưu tập', 'Collection'), keep: true, onClick: () => on.gallery() },
-            { label: L('Nhiệm vụ', 'Quests'), keep: true, onClick: () => on.quests() },
+            {
+                label: L('Nhiệm vụ', 'Quests'), keep: true, onClick: () => on.quests(),
+                made: (btn, w, h) => { this.mapQuestDot = alertDot(btn, w / 2 - 8, h / 2 - 6); this.mapQuestDot.active = rewardsWaiting(); },
+            },
             { label: L('Đóng', 'Close') },
         ], 1040, card => {
             grid = mkNode('grid', card, 560, 700, 0, 0);

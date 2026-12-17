@@ -170,11 +170,18 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         return !save.hasSeen('tutorial') ? L('Chơi ngay', 'Play now') : L(`Chơi  ·  Màn ${save.d.unlocked + 1}`, `Play  ·  Level ${save.d.unlocked + 1}`);
     }
 
+    /** The title opened from the map's "Trang chủ" goes away: back to the level under way (or to its result). */
+    private backToLevel() {
+        this.titleResumes = false;
+        this.title.hide(true);
+        this.resume();
+    }
+
     /** resume = opened from the map over a level under way: "Chơi tiếp" goes back to it (or to its result). */
     private showTitle(resume = false) {
         this.titleResumes = resume;
         this.title.show(this.playText(), {
-            play: () => { if (this.titleResumes) { this.titleResumes = false; this.title.hide(true); this.resume(); } else this.closeTitle(); },
+            play: () => { if (this.titleResumes) this.backToLevel(); else this.closeTitle(); },
             quests: () => this.openQuests(),
             decorate: () => this.decor.open(id => this.title.addDecor(id)),
             settings: () => this.openSettings(),
@@ -351,11 +358,12 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
 
     private openDaily() { this.screens.daily(() => this.refreshDot()); }
 
-    /** The red dot on the level button: the daily gift, a quest, the day's chest or a badge tier waiting. */
+    /** The red dots: the level button (the daily gift or a reward waiting), Nhiệm vụ on the title and on the map. */
     private refreshDot() {
         const waiting = rewardsWaiting();
         this.hud.setGift(getSave().dailyStatus().canClaim || waiting);
         this.title.setQuestDot(waiting);
+        this.screens.setQuestDot(waiting);
     }
 
     /**
@@ -393,7 +401,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     /** Back (Android) / Esc: the popup on top decides; while playing, it opens the map. */
     private onBack() {
         if (!this.ready || this.modals.back()) return;
-        if (this.title.visible) { this.leaveRequest(); return; }
+        if (this.title.visible) { if (this.titleResumes) this.backToLevel(); else this.leaveRequest(); return; }   // from "Trang chủ": back to the level
         if (this.tutorial.showing) return;                                  // the coach mark has its own "Bỏ qua"
         if (this.model.state !== 'done') this.openMap();
     }

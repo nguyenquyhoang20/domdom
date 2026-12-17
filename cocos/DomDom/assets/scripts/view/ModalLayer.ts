@@ -9,6 +9,8 @@ export interface ModalButton {
     primary?: boolean;
     keep?: boolean;
     onClick?: (close: () => void) => void;
+    /** Gets the button once it is made (to put a red dot on it). */
+    made?: (btn: Node, w: number, h: number) => void;
 }
 
 export interface ModalOptions {
@@ -59,11 +61,12 @@ export class ModalLayer {
         const bw = Math.min(250, (540 - (buttons.length - 1) * gap) / buttons.length);
         buttons.forEach((b, i) => {
             const x = -((buttons.length - 1) * (bw + gap)) / 2 + i * (bw + gap);
-            mkButton(card, b.label, bw, 72, x, -height / 2 + 72, hex(b.primary ? COLOR.accent : COLOR.button), hex(COLOR.text), () => {
+            const btn = mkButton(card, b.label, bw, 72, x, -height / 2 + 72, hex(b.primary ? COLOR.accent : COLOR.button), hex(COLOR.text), () => {
                 if (b.keep) { if (b.onClick) b.onClick(close); return; }
                 close();
                 if (b.onClick) b.onClick(close);
             }, bw < 180 ? 22 : 26);
+            if (b.made) b.made(btn.node, bw, 72);
         });
         card.setScale(0.85, 0.85, 1);
         tween(card).to(0.2, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
