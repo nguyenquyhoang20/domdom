@@ -393,6 +393,58 @@ test('dấu đỏ: có thưởng nhiệm vụ, rương hoặc bậc huy hiệu �
     assert.strictEqual(rewardsWaiting(p, '2026-12-18', none), false, 'nhiệm vụ của hôm qua không còn');
 });
 
+// ------------------------------------------------------------------ khu rừng sáng dần
+const HEIGHTS = [1280, 1320, 1360, 1400, 1440, 1480, 1520, 1560, 1600];   // 16:9 … 20:9 phones (design width 720)
+const touches = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+const onScreen = (r, H) => r.x0 >= -360 && r.x1 <= 360 && r.y0 >= -H / 2 && r.y1 <= H / 2;
+test('ảnh nền: hàng ảnh ra toạ độ màn hình như Background.ts', () => {
+    const { bgToScreenY, bgToScreenX } = load('core/Forest.js');
+    assert.strictEqual(bgToScreenY(0, 1280), 682);
+    assert.strictEqual(bgToScreenY(682, 1280), 0);
+    assert.strictEqual(bgToScreenY(738, 1440), 0);
+    assert.ok(Math.abs(bgToScreenY(780, 1600)) < 1e-9, 'máy rất dài: ảnh phóng to, tâm ảnh ở giữa');
+    assert.strictEqual(bgToScreenX(360, 1280), 0);
+    assert.ok(Math.abs(bgToScreenX(0, 1600) + 360 * 1600 / 1560) < 1e-9);
+});
+test('khu rừng: 100 chỗ đốm sáng cố định, cách nhau ít nhất 24 px, tránh mặt trăng', () => {
+    const { FOREST_LIGHTS } = load('core/Forest.js');
+    assert.strictEqual(FOREST_LIGHTS.length, 100);
+    const again = require('child_process').execFileSync(process.execPath, ['-e', 'console.log(JSON.stringify(require(process.argv[1]).FOREST_LIGHTS))', require('path').join(require('os').tmpdir(), 'domdom-picture-test', 'core', 'Forest.js')]).toString().trim();
+    assert.strictEqual(again, JSON.stringify(FOREST_LIGHTS), 'mỗi lần chạy phải ra cùng chỗ');
+    FOREST_LIGHTS.forEach((a, i) => {
+        assert.ok(a.y >= 150 && a.y <= 860, 'ngoài vùng trời/cây: ' + a.y);
+        assert.ok(Math.hypot(a.x - 560, a.y - 180) >= 110, 'đè mặt trăng');
+        for (let j = 0; j < i; j++) assert.ok(Math.hypot(a.x - FOREST_LIGHTS[j].x, a.y - FOREST_LIGHTS[j].y) >= 24, 'hai đốm sát nhau');
+    });
+    assert.ok(FOREST_LIGHTS.slice(0, 40).every(p => p.y >= 450), '40 màn đầu sáng trong tán cây trước, rồi mới lên trời');
+});
+test('khu rừng: đốm sáng không đè mascot, logo, nút, chân trang, nút Trang trí, đồ trang trí, trên mọi chiều cao', () => {
+    const { FOREST_LIGHTS, uiZones, lightRect, decorRect, DECORS } = load('core/Forest.js');
+    for (const H of HEIGHTS) {
+        const zones = uiZones(H).concat(DECORS.map(d => decorRect(d, H)));
+        FOREST_LIGHTS.forEach((p, i) => {
+            const r = lightRect(p, H);
+            assert.ok(onScreen(r, H), 'đốm ' + i + ' ra ngoài màn hình H=' + H);
+            assert.ok(!zones.some(z => touches(r, z)), 'đốm ' + i + ' đè chữ/nút H=' + H);
+        });
+    }
+});
+test('đồ trang trí: 8 món, giá 100–600, tổng 2500, không đè nhau, không đè chữ/nút, luôn trong màn hình', () => {
+    const { DECORS, uiZones, decorRect } = load('core/Forest.js');
+    assert.deepStrictEqual(DECORS.map(d => d.price), [100, 150, 200, 250, 300, 400, 500, 600]);
+    assert.strictEqual(DECORS.reduce((a, d) => a + d.price, 0), 2500);
+    assert.strictEqual(new Set(DECORS.map(d => d.id)).size, 8);
+    assert.deepStrictEqual(DECORS.map(d => d.id), ['lanterns', 'mushrooms', 'lamp', 'swing', 'bridge', 'pond', 'house', 'peach']);
+    for (const H of HEIGHTS) {
+        const rs = DECORS.map(d => decorRect(d, H));
+        rs.forEach((r, i) => {
+            assert.ok(onScreen(r, H), DECORS[i].id + ' ra ngoài màn hình H=' + H);
+            assert.ok(!uiZones(H).some(z => touches(r, z)), DECORS[i].id + ' đè chữ/nút H=' + H);
+            for (let j = 0; j < i; j++) assert.ok(!touches(r, rs[j]), DECORS[i].id + ' đè ' + DECORS[j].id);
+        });
+    }
+});
+
 // ------------------------------------------------------------------ run
 let failed = 0;
 try { compile(); } catch (e) { console.error('Không dịch được code TypeScript.'); process.exit(1); }
