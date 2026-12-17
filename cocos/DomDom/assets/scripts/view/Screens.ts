@@ -82,30 +82,27 @@ export class Screens {
             [{ label: L('Bản đồ', 'Map'), primary: true, onClick: () => map() }], 420, undefined, { onBack: close => { close(); map(); } });
     }
 
-    /** fresh = the first win of this level: its picture just joined the collection (collected of total). */
-    win(stars: number, earned: number, hard: boolean, on: { map(): void; replay(): void; next(): void },
-        fresh: { collected: number; total: number } | null = null) {
+    /** notes: gold lines under the coins (a new picture in the collection, quests done, new badges). */
+    win(stars: number, earned: number, hard: boolean, on: { map(): void; replay(): void; next(): void }, notes: string[] = []) {
+        const up = 23 * notes.length;              // the card grows 46 px a line; the content moves up half of that
         const msg = (hard ? L('Vượt qua màn khó! ', 'Hard level beaten! ') : '') + ['', L('Tốt lắm!', 'Well done!'), L('Rất giỏi!', 'Great!'), L('Hoàn hảo!', 'Perfect!')][stars];
         this.modals.show(L('Thắp sáng xong!', 'All lit up!'), '', [
             { label: L('Bản đồ', 'Map'), onClick: () => on.map() },
             { label: L('Chơi lại', 'Replay'), onClick: () => on.replay() },
             { label: L('Màn tiếp', 'Next'), primary: true, onClick: () => on.next() },
-        ], fresh ? 580 : 540, card => {
-            if (fresh) {
-                shadowed(mkLabel(card, L(`Tranh mới trong Bộ sưu tập (${fresh.collected}/${fresh.total})`, `New picture in your Collection (${fresh.collected}/${fresh.total})`),
-                    HUD.minFont, hex(COLOR.gold), 0, -150, false, 540));
-            }
+        ], 540 + 46 * notes.length, card => {
+            notes.forEach((t, i) => shadowed(mkLabel(card, t, HUD.minFont, hex(COLOR.gold), 0, -150 - 46 * i + up, false, 540)));
             for (let i = 0; i < 3; i++) {
                 const big = i === 1 ? 1.15 : 1;
-                const s = mkNode('star', card, 110, 110, -125 + i * 125, 80 + (i === 1 ? 14 : 0));
+                const s = mkNode('star', card, 110, 110, -125 + i * 125, 80 + (i === 1 ? 14 : 0) + up);
                 if (i < stars) spr(s, 'glow', 190 * big, 190 * big, 0, 0, hex('#ffc21a', 120));
                 spr(s, i < stars ? 'star' : 'star_off', 110 * big, 110 * big);
                 s.setScale(0, 0, 1);
                 tween(s).delay(0.15 + i * 0.2).to(0.35, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' })
                     .call(() => { if (i < stars) { this.starBurst(card, s.position, big); sound.star(i); } }).start();
             }
-            shadowed(mkLabel(card, msg + (stars < 3 ? L('\nKhông dùng hỗ trợ để được 3 sao.', '\nWin without help to get 3 stars.') : ''), 24, hex(COLOR.textSoft), 0, -30, true, 520));
-            const e = mkNode('earn', card, 200, 50, 0, -102);
+            shadowed(mkLabel(card, msg + (stars < 3 ? L('\nKhông dùng hỗ trợ để được 3 sao.', '\nWin without help to get 3 stars.') : ''), 24, hex(COLOR.textSoft), 0, -30 + up, true, 520));
+            const e = mkNode('earn', card, 200, 50, 0, -102 + up);
             spr(e, 'coin', 46, 46, -46, 0);
             // the coins count up once the stars are in
             const coins = shadowed(mkLabel(e, '+0', 36, hex(COLOR.gold), 18, 0));

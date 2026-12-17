@@ -44,6 +44,8 @@ export class Juice {
     private shakeLeft = 0;
     private shakeDur = 0;
     private shakeAmp = 0;
+    /** Called when a praise word really shows (daily quest "Xuất sắc!"). */
+    onPraise: ((level: number) => void) | null = null;
 
     /** shakeTarget: the node moved by the screen shake (the whole play screen). */
     constructor(parent: Node, private readonly shakeTarget: Node) {
@@ -146,6 +148,7 @@ export class Juice {
             destroyDeep(n);
         }).start();
         sound.praise(level);
+        if (this.onPraise) this.onPraise(level);
     }
 
     /** The King's swarm bursts at `at`: a shock wave of light, a whoosh and a short shake. */

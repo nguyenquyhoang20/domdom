@@ -2,6 +2,7 @@ import { sys } from 'cc';
 import { LEVEL_COUNT } from '../data/Levels';
 import { Lang, deviceLang, setLang } from './I18n';
 import { GfxChoice, parseGfxChoice } from '../core/Display';
+import { Progress, normalizeProgress } from '../core/Quests';
 
 // Coins, stars, unlocked level, the daily-reward streak and the player's settings, stored on the device.
 
@@ -23,12 +24,15 @@ export interface SaveData {
     daily: { last: string | null; streak: number };
     seen: { [tip: string]: boolean };          // one-off tips already shown, and 'tutorial' once it was finished or skipped
     settings: Settings;
+    progress: Progress;                        // daily quests, badge counters and badge tiers claimed (services/Progress.ts)
+    forest: { owned: string[]; seen: number[] };   // title-screen forest: decorations bought, level lights already shown
 }
 
 export interface DailyStatus { canClaim: boolean; day: number; streak: number; }
 
 const pad = (n: number) => (n < 10 ? '0' : '') + n;
-function today(): string {
+/** The device's date, e.g. '2026-12-17': the daily gift and the daily quests change at local midnight. */
+export function today(): string {
     const d = new Date();
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
@@ -61,6 +65,12 @@ export class Save {
             gfx: parseGfxChoice(set.gfx),
         };
         setLang(this.d.settings.lang);
+        this.d.progress = normalizeProgress(this.d.progress, this.d.daily && this.d.daily.streak);
+        const fo: any = this.d.forest || {};
+        this.d.forest = {
+            owned: Array.isArray(fo.owned) ? fo.owned.filter((x: unknown) => typeof x === 'string') : [],
+            seen: Array.isArray(fo.seen) ? fo.seen.filter((x: unknown) => typeof x === 'number') : [],
+        };
         this.d.unlocked = Math.min(this.d.unlocked, LEVEL_COUNT - 1);
         // players from before the tutorial existed have already learnt the game
         if (loaded && (this.d.unlocked > 0 || this.totalStars() > 0)) this.d.seen.tutorial = true;
@@ -135,6 +145,7 @@ export class Save {
         if (!s.canClaim) return 0;
         const reward = DAILY[s.day - 1];
         this.d.daily = { last: today(), streak: s.streak };
+        this.d.progress.counters.streak = Math.max(this.d.progress.counters.streak, s.streak);
         this.d.coins += reward;
         this.persist(); this.emit();
         return reward;
