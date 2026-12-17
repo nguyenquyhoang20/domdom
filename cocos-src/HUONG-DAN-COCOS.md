@@ -21,6 +21,9 @@ assets/scripts/
 │  │                     xếp chữ số của số đếm, khi nào báo "độ nét đổi khi mở lại"
 │  ├─ Gallery.ts         Bộ sưu tập: chia trang 12 tranh, đếm tranh đã thắng, màu từng chấm của tranh
 │  ├─ Haptics.ts         kiểu rung (ms) cho từng lúc chơi, máy nào hiện dòng Rung
+│  ├─ Quests.ts          nhiệm vụ ngày (chọn 3 nhiệm vụ theo ngày), rương ngày, 8 huy hiệu 3 hạng, phần thưởng
+│  ├─ Forest.ts          khu rừng: 100 chỗ đốm sáng, 8 món trang trí (giá, chỗ đặt), vùng chữ/nút phải tránh
+│  ├─ Melody.ts          đọc bản nhạc dạng chữ ("C5 E5 G5 | …"), bài nào cho màn nào
 │  └─ Types.ts           kiểu dữ liệu: điểm tranh, lọ, bệ, trạng thái
 ├─ data/
 │  ├─ Levels.ts          danh sách 100 màn: 4 tranh gốc (mỗi ký tự = 1 điểm sáng) + 96 tranh từ 48 chủ đề vẽ tay
@@ -29,15 +32,22 @@ assets/scripts/
 │  ├─ Sprite.ts          dựng nhân vật từ các lớp: lật gương nửa trái, viền đen 1 điểm
 │  ├─ Scene.ts           bảng màu đêm dùng chung (NIGHT), trời sao, trăng, mặt đất, đặt nhân vật lên đất
 │  ├─ PixelArt.ts        bút vẽ nền và cảnh: hình tròn, đa giác, đường, sóng…
+│  ├─ Melodies.ts        10 giai điệu vui tự sáng tác, mỗi bài cho 10 màn
 │  └─ Difficulty.ts      bảng độ khó từng màn
 ├─ services/
-│  ├─ Save.ts            lưu xu, sao, màn đã mở, chuỗi quà ngày, cài đặt âm thanh, rung, ngôn ngữ và đồ hoạ (trên máy)
+│  ├─ Save.ts            lưu xu, sao, màn đã mở, chuỗi quà ngày, cài đặt âm thanh, rung, ngôn ngữ và đồ hoạ,
+│  │                     tiến độ nhiệm vụ và huy hiệu, đồ trang trí đã mua (trên máy)
+│  ├─ Progress.ts        nối nhiệm vụ/huy hiệu với save: báo sự kiện, nhận thưởng, chữ tên nhiệm vụ và huy hiệu
 │  ├─ Haptics.ts         rung nhẹ bằng navigator.vibrate khi người chơi để Rung bật
 │  ├─ I18n.ts            Tiếng Việt / English: mọi chữ trên màn hình viết dạng L('tiếng Việt', 'English')
 │  ├─ Sound.ts           âm thanh + nhạc nền tạo bằng Web Audio (không cần file âm thanh)
 │  └─ Platform.ts        nút Back của Android (bản app và bản web), thoát game, mở trang bảo mật
 └─ view/                 phần vẽ
-   ├─ TitleScreen.ts     màn hình mở game: linh vật đom đóm 3D, chữ logo, Chơi / Hướng dẫn / Bộ sưu tập / Cài đặt
+   ├─ TitleScreen.ts     màn hình mở game: linh vật đom đóm 3D, chữ logo, Chơi / Nhiệm vụ / Bộ sưu tập / Cài đặt,
+   │                     nút tròn Trang trí, khu rừng sáng dần
+   ├─ ForestView.ts      khu rừng trên màn hình mở đầu: một đốm sáng cho mỗi màn đã thắng, đồ trang trí đã mua
+   ├─ DecorScreen.ts     bảng Trang trí rừng: 8 món mua bằng xu
+   ├─ QuestScreen.ts     bảng Nhiệm vụ: thẻ Hôm nay (3 nhiệm vụ + rương ngày) và thẻ Huy hiệu
    ├─ GalleryScreen.ts   Bộ sưu tập: trang 12 tranh đã thắng (chưa thắng là "?"), bấm vào xem tranh lớn, Chơi lại
    ├─ GalleryArt.ts      vẽ tranh đã thắp sáng bằng canvas, cả trang vào một texture (tự huỷ khi đóng)
    ├─ Tutorial.ts        màn hướng dẫn (các bước dắt tay người chơi mới)
@@ -57,11 +67,12 @@ assets/scripts/
    ├─ Hud.ts             hàng đầu (Màn N, ↻, xu), nút Trợ giúp và Gợi ý, vòng Chúa, thanh tiến độ
    ├─ Toast.ts           thông báo ngắn, có hàng chờ
    ├─ ModalLayer.ts      khung popup, xếp chồng được, biết xử lý nút Back
-   └─ Screens.ts         popup thắng, thua, bản đồ (có nút Quà), quà mỗi ngày, các câu hỏi lại
+   └─ Screens.ts         popup thắng (kèm dòng nhiệm vụ/huy hiệu vừa xong), thua, bản đồ (nút Quà, Trang chủ,
+                         Nhiệm vụ), quà mỗi ngày, các câu hỏi lại
 ```
 
 **Nguyên tắc:**
-- `core/` chỉ chứa logic thuần, không import `cc`: luật chơi, và các phép tính nhỏ cho phần vẽ (`Display.ts`), Bộ sưu tập (`Gallery.ts`) và kiểu rung (`Haptics.ts`) để kiểm tra được bằng `node tools/picture-test.js`. Khi có chuyện xảy ra, nó báo cho `FireflyGame` qua `GameListener`, và `FireflyGame` bảo các phần trong `view/` vẽ lại.
+- `core/` chỉ chứa logic thuần, không import `cc`: luật chơi, và các phép tính nhỏ cho phần vẽ (`Display.ts`), Bộ sưu tập (`Gallery.ts`), kiểu rung (`Haptics.ts`), nhiệm vụ (`Quests.ts`), chỗ đặt trong khu rừng (`Forest.ts`) và bản nhạc (`Melody.ts`) để kiểm tra được bằng `node tools/picture-test.js`. Khi có chuyện xảy ra, nó báo cho `FireflyGame` qua `GameListener`, và `FireflyGame` bảo các phần trong `view/` vẽ lại.
 - Muốn đổi một con số (giá, thời gian, cỡ, màu), sửa trong `config/GameConfig.ts`. Các con số của HUD (độ mờ, thời gian đứng yên, cỡ chữ…) nằm trong mục `HUD` của file này.
 - Muốn đổi độ khó từng màn, sửa trong `data/Difficulty.ts`.
 
@@ -107,7 +118,7 @@ Project thật dùng ảnh thay cho hình vẽ bằng code:
 - **Số lần vẽ (draw call):** hình cùng atlas vẽ chung một lần chỉ khi nằm liền nhau trong bộ đệm vẽ. Nhãn chữ (`Label`) vẽ riêng từng cái, nên số đếm dùng hình chữ số. Hình tạo dần trong lúc chơi (giữa lúc đom đóm bay được tạo rồi xoá) bị rải khắp các bộ đệm và mỗi cái tốn một lần vẽ: lớp nào có nhiều hình thì tạo sẵn cả lớp lúc dựng màn, ẩn bằng màu trong suốt (alpha 0 không tốn gì). Màn 100 nhờ vậy chỉ tốn 25–43 lần vẽ khi chơi (đo: `cc.director.root.device.numDrawCalls`).
 
 **Ảnh được dựng 3D bằng three.js rồi chụp lại** trong `tools/art3d/` (kiểu hoạt hình 3D mềm):
-- `firefly.js`: linh vật đom đóm (mặt, mắt, cánh, bụng đèn, vương miện); `pieces.js`: lọ, khung, kệ, xu, nút; `scenery.js`: nền rừng đêm; `boosts.js`: 8 icon trợ giúp; `extras.js`: lọ "?", bóng đèn, khung popup, sao, quà, khoá, bàn tay chỉ; `digits.js`: chữ số `digit_0`…`digit_9` (trắng, cao 64, rộng theo chữ số, game tô màu bằng `Sprite.color`); `studio.js`: ánh sáng, chất liệu và hàm chụp.
+- `firefly.js`: linh vật đom đóm (mặt, mắt, cánh, bụng đèn, vương miện); `pieces.js`: lọ, khung, kệ, xu, nút; `scenery.js`: nền rừng đêm; `boosts.js`: 8 icon trợ giúp; `extras.js`: lọ "?", bóng đèn, khung popup, sao, quà, khoá, bàn tay chỉ; `digits.js`: chữ số `digit_0`…`digit_9` (trắng, cao 64, rộng theo chữ số, game tô màu bằng `Sprite.color`); `forest.js`: 8 món trang trí rừng (`decor_<id>`, cỡ đúng như `DECORS`), huân chương `medal` (trắng, game tô màu theo hạng), icon `decor_btn` (đèn lồng) và `home_btn` (ngôi nhà); `studio.js`: ánh sáng, chất liệu và hàm chụp.
 - `build.js` là danh sách mọi ảnh (tên, cỡ, viền 9-slice). Ảnh chưa vẽ lại bằng 3D lấy từ atlas 2D cũ trong `tools/art3d/legacy/`.
 
 Cách vẽ lại:
@@ -117,7 +128,7 @@ Cách vẽ lại:
 3. Mở http://localhost:8094/tools/art3d/ và gõ `PREVIEW(2)` để xem atlas, hoặc `SAVE()` để ghi cả hai bản vào project.
 4. Build lại game.
 
-Trang thử `/tools/art3d/lab.html` (cùng cấu hình) dựng từng phần riêng để xem khi chỉnh: `sheet()` (linh vật), `fliers()` (đom đóm bay theo màu bình), `boosts()` (icon trợ giúp ở cỡ 54 và 46 px), `extras()` (hình nhỏ cũ/mới và popup thắng), `digits()` (chữ số trên huy hiệu lọ và thẻ dây leo), `last()` (7 hình đợt cuối, cũ cạnh mới, và cách chúng hiện trong game).
+Trang thử `/tools/art3d/lab.html` (cùng cấu hình) dựng từng phần riêng để xem khi chỉnh: `sheet()` (linh vật), `fliers()` (đom đóm bay theo màu bình), `boosts()` (icon trợ giúp ở cỡ 54 và 46 px), `extras()` (hình nhỏ cũ/mới và popup thắng), `digits()` (chữ số trên huy hiệu lọ và thẻ dây leo), `last()` (7 hình đợt cuối, cũ cạnh mới, và cách chúng hiện trong game), `forest()` (màn hình mở đầu với hình tạm và với hình 3D, từng món ở cỡ gấp đôi, huân chương 4 hạng, hai nút tròn). Muốn lưu ảnh mẫu mà không đụng atlas thì mở trang thử qua cấu hình `art3d-preview` (cổng 8095): ảnh ghi vào `downloads/`.
 
 Công cụ 2D cũ `tools/art/art.js` (cấu hình `art`) không còn dùng để ghi atlas nữa.
 
@@ -131,11 +142,24 @@ Công cụ 2D cũ `tools/art/art.js` (cấu hình `art`) không còn dùng để
 - Người chơi mới bấm **Chơi ngay** sẽ vào màn này. Người chơi cũ (đã có sao) được coi như đã xem.
 - Các bước nằm trong `view/Tutorial.ts`: chạm lọ vàng → giải thích bức tranh → chạm lọ xanh → giải thích bệ → vương miện sáng → chạm 3 lọ trắng để gọi Đom Đóm Chúa → tự chơi nốt → popup "Bạn đã sẵn sàng!" → Màn 1.
 - Khi một bước đang hiện, game dừng và chỉ nhận chạm vào vùng sáng. Nút **Bỏ qua** đưa thẳng vào Màn 1.
-- Xem lại: nút **Hướng dẫn** ở màn hình mở đầu, hoặc *Bản đồ → Cài đặt → Xem lại hướng dẫn*.
+- Xem lại: *Cài đặt → Xem lại hướng dẫn* (Cài đặt ở màn hình mở đầu hoặc trên Bản đồ).
 
 **Âm thanh** (`services/Sound.ts`): tiếng chạm, đom đóm thắp sáng, Chúa, thắng, thua, xu, nút, và nhạc nền êm. Tất cả được tạo bằng Web Audio lúc chạy, nên không có file âm thanh nào. Âm thanh bắt đầu sau lần chạm đầu tiên (luật của trình duyệt). Bật/tắt riêng âm thanh và nhạc nền trong **Cài đặt** (nút bánh răng trên bản đồ, hoặc ở màn hình mở đầu).
 
 **Bộ sưu tập** (`view/GalleryScreen.ts`): mở từ nút ở màn hình mở đầu hoặc nút "Bộ sưu tập" trong Bản đồ. Mỗi trang 12 tranh (3 cột × 4 hàng), mở ở trang có tranh thắng xa nhất. Tranh đã thắng hiện bản thắp sáng và sao; tranh chưa thắng là ô tối có dấu "?" và số màn. Bấm tranh để xem lớn kèm tên, có nút **Chơi lại** (bấm từ màn hình mở đầu thì quà mỗi ngày vẫn hiện như khi bấm Chơi). Tên không hiện trong lưới vì tên dài mà chữ trên màn hình phải từ 24 px trở lên. Lần đầu thắng một màn, popup thắng có thêm dòng "Tranh mới trong Bộ sưu tập (n/100)". Không lưu thêm gì: tranh đã thắng là màn có sao. Tranh vẽ bằng canvas 2D (`view/GalleryArt.ts`), mỗi trang một texture, huỷ khi popup đóng (kể cả khi mọi popup đóng cùng lúc), không chép vào atlas động, và trả luôn bộ nhớ canvas (iPhone giới hạn bộ nhớ canvas của trang).
+
+**Nhiệm vụ ngày** (`core/Quests.ts`, bảng `view/QuestScreen.ts`, mở từ nút **Nhiệm vụ** ở màn hình mở đầu hoặc trên Bản đồ):
+- Mỗi ngày 3 nhiệm vụ, chọn theo ngày từ 8 loại (thắng màn, thắp hàng, thắp đốm, gọi Chúa, thắng không trợ giúp, được khen "Xuất sắc!", thắng lại màn đã thắng, thắng màn khó). Ai cũng nhận cùng bộ trong một ngày; người mới không gặp "chơi lại" hay "màn khó". Đổi bộ lúc nửa đêm.
+- Xong nhiệm vụ thì có thông báo ngắn giữa màn, hoặc dòng trong popup thắng. Bấm **Nhận** để lấy xu; nhận đủ 3 thì mở **rương ngày** (+50 xu).
+- Màn hướng dẫn không tính. Đốm do Chúa thắp cũng tính vào "thắp đốm".
+
+**Huy hiệu** (cùng bảng, thẻ **Huy hiệu**): 8 huy hiệu (thắng màn, sao, 3 sao, màn khó, gọi Chúa, hàng đã thắp, số ngày mở rương, chuỗi ngày), mỗi cái 3 hạng đồng – bạc – vàng, thưởng 30 / 80 / 200 xu. Huân chương là một hình trắng, tô màu theo hạng. Có thưởng chờ nhận thì nút Nhiệm vụ và nút Màn trên đầu màn chơi có chấm đỏ.
+
+**Khu rừng sáng dần** (`view/ForestView.ts`, chỗ đặt ở `core/Forest.ts`): màn hình mở đầu có một đốm sáng cho mỗi màn đã thắng. 40 đốm đầu nằm trong tán cây, sau đó lên trời. Đốm mới (từ lần mở trước) bừng sáng lần lượt; save nhớ các đốm đã thấy (`forest.seen`). Chỗ đặt tính theo toạ độ ảnh nền, và bài kiểm tra đảm bảo không đốm nào, không món nào đè linh vật, logo, nút hay chân trang trên mọi máy cao 1280–1600.
+
+**Trang trí rừng** (`view/DecorScreen.ts`, nút tròn **Trang trí** góc trên trái màn hình mở đầu): 8 món mua một lần bằng xu, mỗi món một chỗ cố định: dây đèn lồng 100, vòng nấm phát sáng 150, cột đèn đom đóm 200, xích đu trên cây 250, cầu gỗ nhỏ 300, ao sen 400, nhà gỗ nhỏ 500, cây đào nở hoa 600 (tổng 2.500 xu). Mua xong bảng đóng lại và món mới nảy lên trong rừng. Thiếu xu thì báo còn thiếu bao nhiêu.
+
+**Nút Trang chủ** (góc trên trái thẻ Bản đồ): đóng Bản đồ, hiện màn hình mở đầu trên màn đang chơi. Nút Chơi thành "Chơi tiếp · Màn N" và đưa về đúng màn đó (hoặc popup thắng/thua của nó).
 
 **Rung nhẹ** (`services/Haptics.ts`, kiểu rung ở `core/Haptics.ts`): chạm lọ 15 ms (ngắn hơn thì mô tơ rung của máy rẻ không kịp quay), xong một hàng 25 ms, gọi Chúa 45 ms, thắng là chuỗi nhịp ngắn, thua 80 ms. Dòng **Rung** trong Cài đặt chỉ hiện trên điện thoại rung được (Android, bản app); iPhone và máy tính không có. Mặc định bật.
 
