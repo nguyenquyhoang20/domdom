@@ -296,6 +296,27 @@ test('thắp xong tranh: câu đầu thành lịch nốt theo nhịp, chỗ ngh�
 
 // ------------------------------------------------------------------ nhiệm vụ ngày và huy hiệu
 const ALL_EL = { wonAny: true, reachedHard: true };
+test('nhiệm vụ ngày: trong một năm mỗi loại ra đều (25–50% số ngày)', () => {
+    const { dailyQuests, QUESTS } = load('core/Quests.js');
+    const count = {}, d0 = Date.UTC(2027, 0, 1);
+    for (let k = 0; k < 365; k++) {
+        const day = new Date(d0 + k * 86400000).toISOString().slice(0, 10);
+        for (const id of dailyQuests(day, ALL_EL)) count[id] = (count[id] || 0) + 1;
+    }
+    for (const q of QUESTS) {
+        const pct = (count[q.id] || 0) / 365;
+        assert.ok(pct >= 0.25 && pct <= 0.5, q.id + ' ra ' + Math.round(pct * 100) + '% số ngày');
+    }
+});
+test('nhiệm vụ ngày: người mới nhận đúng bộ của mọi người, chỉ thay những nhiệm vụ chưa làm được', () => {
+    const { dailyQuests } = load('core/Quests.js');
+    for (let d = 1; d <= 60; d++) {
+        const day = '2027-' + (d <= 31 ? '01-' + String(d).padStart(2, '0') : '02-' + String(d - 31).padStart(2, '0'));
+        const all = dailyQuests(day, ALL_EL), fresh = dailyQuests(day, { wonAny: false, reachedHard: false });
+        for (const id of all) if (id !== 'replay' && id !== 'hard') assert.ok(fresh.includes(id), day + ': người mới thiếu ' + id);
+        assert.strictEqual(fresh.length, 3);
+    }
+});
 test('nhiệm vụ ngày: cùng ngày cùng 3 nhiệm vụ khác nhau', () => {
     const { dailyQuests } = load('core/Quests.js');
     const a = dailyQuests('2026-12-17', ALL_EL), b = dailyQuests('2026-12-17', ALL_EL);

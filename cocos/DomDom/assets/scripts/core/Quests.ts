@@ -49,17 +49,20 @@ export type GameEvent =
 const quest = (id: QuestId) => QUESTS.find(q => q.id === id)!;
 const badge = (id: BadgeId) => BADGES.find(b => b.id === id)!;
 
-/** The day's 3 quests: picked from the day's date alone (the same for everyone), skipping those the player can't do yet. */
+/**
+ * The day's 3 quests: all 8 shuffled by the day's date alone (the same order for everyone), then the first 3 the
+ * player can do (a new player gets the same set, with the quests they can't do yet replaced by the next ones).
+ */
 export function dailyQuests(day: string, el: Eligibility): QuestId[] {
-    const pool = QUESTS.map(q => q.id).filter(id => (id !== 'replay' || el.wonAny) && (id !== 'hard' || el.reachedHard));
+    const order = QUESTS.map(q => q.id);
     let h = 2166136261;                                     // FNV-1a of the date, then a small LCG to shuffle
     for (let i = 0; i < day.length; i++) h = Math.imul(h ^ day.charCodeAt(i), 16777619) >>> 0;
-    for (let i = pool.length - 1; i > 0; i--) {
+    for (let i = order.length - 1; i > 0; i--) {
         h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
-        const j = h % (i + 1);
-        [pool[i], pool[j]] = [pool[j], pool[i]];
+        const j = Math.floor(h / 4294967296 * (i + 1));    // the high bits: the LCG's low bits repeat too soon
+        [order[i], order[j]] = [order[j], order[i]];
     }
-    return pool.slice(0, 3);
+    return order.filter(id => (id !== 'replay' || el.wonAny) && (id !== 'hard' || el.reachedHard)).slice(0, 3);
 }
 
 /** Today's quests: the same state while it is the same day; a fresh list after midnight (yesterday's unclaimed are lost). */
