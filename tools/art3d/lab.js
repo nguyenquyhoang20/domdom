@@ -294,3 +294,77 @@ window.last = async (k = 2) => {
     window.__last = sh;                                        // SAVE_PNG would write into the game's art folder
     return 'ok';
 };
+
+// the title screen's forest (forest.js): the title screen with the stand-ins of today | with the new pictures, then each
+// picture at 2x and the round buttons (old icon | new). Saved by an art3d-preview server (SaveDir downloads), never
+// into the game's art folder.
+import { FOREST } from './forest.js';
+window.forest = async (k = 2) => {
+    const neu = {}; for (const n in FOREST) neu[n] = FOREST[n][3](k);
+    const ART = '/cocos/DomDom/assets/resources/art/';
+    const { lights, decors } = await (await fetch('/downloads/forest-lights.json')).json();
+    const map = await (await fetch(ART + 'atlas_hd_map.json')).json();
+    const atlas = new Image(); atlas.src = ART + 'atlas_hd.png'; await atlas.decode();
+    const bg = new Image(); bg.src = ART + 'bg_hd.jpg'; await bg.decode();
+    const A = n => { const f = map.frames[n], c = cv(f.w, f.h); c.getContext('2d').drawImage(atlas, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); return c; };
+    const tint = (c, col, a = 1) => { const o = cv(c.width, c.height), g = o.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, o.width, o.height); g.globalCompositeOperation = 'destination-in'; g.globalAlpha = a; g.drawImage(c, 0, 0); return o; };
+    const glow = A('glow'), dot = A('dot'), orb = A('orb'), gloss = A('orb_gloss'), gift = A('gift');
+    const sh = cv(1900, 1010), g = sh.getContext('2d');
+    g.fillStyle = '#141a44'; g.fillRect(0, 0, sh.width, sh.height);
+    const text = (t, x, y, size = 16, col = '#ccd', align = 'left') => { g.font = `${size}px sans-serif`; g.fillStyle = col; g.textAlign = align; g.fillText(t, x, y); g.textAlign = 'left'; };
+    const roundBtn = (icon, size, x, y, col) => {                 // like roundButton(): orb tinted, gloss, the icon at half size
+        g.drawImage(tint(orb, col), x - size / 2, y - size / 2, size, size); g.drawImage(gloss, x - size / 2, y - size / 2, size, size);
+        g.drawImage(icon, x - size * 0.25, y - size * 0.27, size * 0.5, size * 0.5);
+    };
+    // the title screen as a 1440-tall phone shows it (picture row r at screen row r - 18), at 0.6x
+    const STAND = { lanterns: '#ff7a59', mushrooms: '#9b7bff', lamp: '#ffe27a', swing: '#8bd17c', bridge: '#c98a4b', pond: '#5cc8ff', house: '#e0a060', peach: '#ff9ecb' };
+    const scene = (ox, oy, s, isNew) => {
+        g.save(); g.beginPath(); g.rect(ox, oy, 720 * s, 1440 * s); g.clip(); g.translate(ox, oy); g.scale(s, s);
+        g.drawImage(bg, 0, -18, 720, 1560);
+        for (const d of decors) {
+            const x = d.x, y = d.y - 18;
+            if (isNew) g.drawImage(neu['decor_' + d.id], x - d.w / 2, y - d.h / 2, d.w, d.h);
+            else { const w = d.w * 1.2, h = d.h * 1.2; g.drawImage(tint(glow, STAND[d.id], 200 / 255), x - w / 2, y - h / 2, w, h); }
+        }
+        const gl = tint(glow, '#ffe27a', 170 / 255), core = tint(dot, '#fff6c8');
+        lights.slice(0, 40).forEach(p => { g.drawImage(gl, p.x - 27, p.y - 18 - 27, 54, 54); g.drawImage(core, p.x - 7, p.y - 18 - 7, 14, 14); });
+        g.drawImage(A('glow'), 360 - 210, 470 - 210 + 60, 420, 420);
+        g.drawImage(A('mascot_king'), 360 - 165, 470 - 165, 330, 330);
+        g.drawImage(A('logo_title'), 360 - 280, 690 - 86, 560, 172);
+        text('Thắp sáng bức tranh đêm', 360, 795, 30, '#ffeccb', 'center');
+        g.fillStyle = '#f0923a'; g.beginPath(); g.roundRect(160, 950 - 56, 400, 112, 30); g.fill(); text('Chơi  ·  Màn 15', 360, 962, 40, '#fff', 'center');
+        [-218, 0, 218].forEach((x, i) => { g.fillStyle = '#4a5ad0'; g.beginPath(); g.roundRect(360 + x - 100, 1092 - 40, 200, 80, 22); g.fill(); text(['Nhiệm vụ', 'Bộ sưu tập', 'Cài đặt'][i], 360 + x, 1102, 28, '#fff', 'center'); });
+        text('Chính sách bảo mật', 360, 1376, 22, '#ccd', 'center');
+        roundBtn(isNew ? neu.decor_btn : gift, 92, 70, 90, '#4a5ad0');
+        text('Trang trí', 70, 172, 24, '#fff', 'center');
+        g.restore();
+        text(isNew ? 'mới: hình 3D' : 'đang tạm: vầng sáng màu', ox, oy - 10, 18, '#ffe9a8');
+    };
+    scene(20, 60, 0.6, false);
+    scene(468, 60, 0.6, true);
+    // each picture at 2x the size the game draws it, on the night blue of the forest
+    const VI = { lanterns: 'Dây đèn lồng', mushrooms: 'Vòng nấm phát sáng', lamp: 'Cột đèn đom đóm', swing: 'Xích đu trên cây', bridge: 'Cầu gỗ nhỏ', pond: 'Ao sen', house: 'Nhà gỗ nhỏ', peach: 'Cây đào nở hoa' };
+    const rows = [['lamp', 'swing', 'peach', 'house'], ['lanterns', 'mushrooms', 'bridge'], ['pond']];
+    let y = 60;
+    for (const row of rows) {
+        let x = 940, hmax = 0;
+        for (const id of row) {
+            const d = decors.find(e => e.id === id), w = d.w * 2, h = d.h * 2;
+            g.fillStyle = '#1b2350'; g.fillRect(x - 6, y - 6, w + 12, h + 12);
+            g.drawImage(neu['decor_' + id], x, y, w, h);
+            text(VI[id], x, y + h + 22, 15); text(`${d.price} xu`, x, y + h + 40, 15, '#ffd24a');
+            x += w + 40; hmax = Math.max(hmax, h);
+        }
+        y += hmax + 66;
+    }
+    // medals tinted as the badges' tiers, next to the pond
+    const MEDAL = ['#5d6582', '#c98a4b', '#cfd8e6', '#ffd23f'];
+    MEDAL.forEach((c, i) => { g.drawImage(tint(neu.medal, c), 1240 + i * 100, y - 56 - 150, 88, 88); });
+    text('huân chương: chưa có · đồng · bạc · vàng', 1240, y - 56 - 40, 16);
+    // the round buttons: old icon | new
+    text('nút Trang trí (cũ | mới)', 940, y + 10, 16); roundBtn(gift, 138, 1010, y + 100, '#4a5ad0'); roundBtn(neu.decor_btn, 138, 1170, y + 100, '#4a5ad0');
+    text('nút Trang chủ trên Bản đồ (cũ | mới)', 1300, y + 10, 16); roundBtn(gift, 120, 1370, y + 100, '#f0923a'); roundBtn(neu.home_btn, 120, 1520, y + 100, '#f0923a');
+    document.getElementById('out').innerHTML = ''; sh.style.width = '100%'; document.getElementById('out').appendChild(sh);
+    window.__forest = sh;
+    return await window.SAVE_PNG('khu-rung-3d', sh);
+};

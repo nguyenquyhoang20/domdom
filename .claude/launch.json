@@ -4,45 +4,134 @@
     {
       "name": "web",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve.ps1", "-Port", "8080"],
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "tools/serve.ps1",
+        "-Port",
+        "8080"
+      ],
       "port": 8080
     },
     {
       "name": "domdom",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve.ps1", "-Port", "8090", "-Root", "cocos/DomDom/build/web-mobile"],
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "tools/serve.ps1",
+        "-Port",
+        "8090",
+        "-Root",
+        "cocos/DomDom/build/web-mobile"
+      ],
       "port": 8090
     },
     {
       "name": "art",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve.ps1", "-Port", "8091", "-Root", "tools/art", "-SaveDir", "cocos/DomDom/assets/resources/art"],
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "tools/serve.ps1",
+        "-Port",
+        "8091",
+        "-Root",
+        "tools/art",
+        "-SaveDir",
+        "cocos/DomDom/assets/resources/art"
+      ],
       "port": 8091
     },
     {
       "name": "icon",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve.ps1", "-Port", "8092", "-Root", "tools", "-SaveDir", "design/icon"],
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "tools/serve.ps1",
+        "-Port",
+        "8092",
+        "-Root",
+        "tools",
+        "-SaveDir",
+        "design/icon"
+      ],
       "port": 8092
     },
     {
       "name": "art3d",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve.ps1", "-Port", "8094", "-Root", ".", "-SaveDir", "cocos/DomDom/assets/resources/art"],
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "tools/serve.ps1",
+        "-Port",
+        "8094",
+        "-Root",
+        ".",
+        "-SaveDir",
+        "cocos/DomDom/assets/resources/art"
+      ],
       "port": 8094,
       "url": "http://localhost:8094"
     },
     {
+      "name": "art3d-preview",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "tools/serve.ps1",
+        "-Port",
+        "8095",
+        "-Root",
+        ".",
+        "-SaveDir",
+        "downloads"
+      ],
+      "port": 8095,
+      "url": "http://localhost:8095"
+    },
+    {
       "name": "icon3d",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve.ps1", "-Port", "8098", "-Root", ".", "-SaveDir", "design/icon"],
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "tools/serve.ps1",
+        "-Port",
+        "8098",
+        "-Root",
+        ".",
+        "-SaveDir",
+        "design/icon"
+      ],
       "port": 8098,
       "url": "http://localhost:8098"
     },
     {
       "name": "opengame",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-Command", "$env:MOTION_DATA_DIR = Join-Path $env:USERPROFILE '.opengame\\workspace'; $env:OPENMOTION_TELEMETRY = '0'; $env:DO_NOT_TRACK = '1'; $env:PORT = '4173'; Set-Location D:\\opengame; npm.cmd run prepare:account; npm.cmd start"],
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:MOTION_DATA_DIR = Join-Path $env:USERPROFILE '.opengame\\workspace'; $env:OPENMOTION_TELEMETRY = '0'; $env:DO_NOT_TRACK = '1'; $env:PORT = '4173'; Set-Location D:\\opengame; npm.cmd run prepare:account; npm.cmd start"
+      ],
       "port": 4173
     }
   ]
