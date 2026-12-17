@@ -24,6 +24,8 @@ export interface MapActions {
     back(): void;
     /** "Bộ sưu tập" button: opens the collection over the map. */
     gallery(): void;
+    /** "Nhiệm vụ" button: opens the daily quests and badges over the map. */
+    quests(): void;
     /** The gear button (top left). */
     settings(): void;
 }
@@ -202,6 +204,7 @@ export class Screens {
         };
         this.modals.show(L(`Bản đồ  ·  ${save.totalStars()} sao`, `Map  ·  ${save.totalStars()} stars`), '', [
             { label: L('Bộ sưu tập', 'Collection'), keep: true, onClick: () => on.gallery() },
+            { label: L('Nhiệm vụ', 'Quests'), keep: true, onClick: () => on.quests() },
             { label: L('Đóng', 'Close') },
         ], 1040, card => {
             grid = mkNode('grid', card, 560, 700, 0, 0);

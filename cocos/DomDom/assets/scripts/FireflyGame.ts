@@ -25,6 +25,7 @@ import { ModalLayer } from './view/ModalLayer';
 import { PadsView } from './view/PadsView';
 import { PictureView } from './view/PictureView';
 import { GalleryScreen } from './view/GalleryScreen';
+import { QuestScreen } from './view/QuestScreen';
 import { HelperId, HelperItem, Screens } from './view/Screens';
 import { TitleScreen } from './view/TitleScreen';
 import { Toaster, ToastZone } from './view/Toast';
@@ -61,6 +62,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     private modals!: ModalLayer;
     private screens!: Screens;
     private gallery!: GalleryScreen;
+    private quests!: QuestScreen;
     private title!: TitleScreen;
     private tutorial!: Tutorial;
 
@@ -151,6 +153,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.fireworks = new Fireworks(ui, this.layout);              // above the popups: the win popup opens under it
         this.screens = new Screens(this.modals, this.toaster);
         this.gallery = new GalleryScreen(this.modals, this.toaster);
+        this.quests = new QuestScreen(this.modals, this.toaster);
         this.title = new TitleScreen(ui, () => this.layout.screenH);
         this.tutorial = new Tutorial(this, new Coach(ui, () => this.layout.screenH, () => this.skipTutorial()));
     }
@@ -165,12 +168,15 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     private showTitle() {
         this.title.show(this.playText(), {
             play: () => this.closeTitle(),
-            tutorial: () => { this.title.hide(true); this.startLevel(TUTORIAL_LEVEL, true); },
+            quests: () => this.openQuests(),
             settings: () => this.openSettings(),
             privacy: () => openPrivacy(),
             gallery: () => this.openGallery(),
-        });
+        }, rewardsWaiting());
     }
+
+    /** "Nhiệm vụ", from the title screen or over the map. */
+    private openQuests() { this.quests.open(() => this.refreshDot()); }
 
     /** "Bộ sưu tập", from the title screen or over the map; "Chơi lại" there plays that level. */
     private openGallery() {
@@ -324,6 +330,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.screens.map({
             pick: i => this.startLevel(i),
             gallery: () => this.openGallery(),
+            quests: () => this.openQuests(),
             giftClaimed: () => this.refreshDot(),
             closed: () => this.resume(),
             back: () => this.leaveRequest(),
@@ -334,7 +341,11 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     private openDaily() { this.screens.daily(() => this.refreshDot()); }
 
     /** The red dot on the level button: the daily gift, a quest, the day's chest or a badge tier waiting. */
-    private refreshDot() { this.hud.setGift(getSave().dailyStatus().canClaim || rewardsWaiting()); }
+    private refreshDot() {
+        const waiting = rewardsWaiting();
+        this.hud.setGift(getSave().dailyStatus().canClaim || waiting);
+        this.title.setQuestDot(waiting);
+    }
 
     /**
      * Daily quests and badges count only real levels (not the tutorial). The dots lit since the last report go first.
