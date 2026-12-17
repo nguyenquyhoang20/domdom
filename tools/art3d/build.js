@@ -11,6 +11,7 @@ import { BOOSTS } from './boosts.js';
 import { EXTRAS } from './extras.js';
 import { LAST } from './last.js';
 import { DIGITS } from './digits.js';
+import { FOREST } from './forest.js';
 
 // ------------------------------------------------------------------ the firefly pictures
 const KING_VIEW = { size: 5.0, cy: 0.12 };
@@ -101,6 +102,8 @@ const SPRITES = {
     ...EXTRAS,
     ...LAST,
     ...DIGITS,
+    // the title screen's forest: the 8 decorations, the badges' medal, the icons of "Trang trí" and "Trang chủ"
+    ...FOREST,
     // the mascot in full colour
     mascot_king: [256, 256, null, k => mascot({ crown: true, mood: 'happy' }, 256, 256, k)],
     mascot_joy: [256, 256, null, k => mascot({ mood: 'joy', cheer: true }, 256, 256, k)],

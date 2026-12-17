@@ -7,7 +7,7 @@ const fs = require('fs');
 
 const SRC = path.join(__dirname, '..', 'cocos', 'DomDom', 'assets', 'scripts');
 const OUT = path.join(os.tmpdir(), 'domdom-picture-test');
-const ENTRIES = ['data/Sprite.ts', 'data/PixelArt.ts', 'data/Levels.ts', 'core/GameModel.ts', 'core/Display.ts', 'core/Gallery.ts', 'core/Haptics.ts'];
+const ENTRIES = ['data/Sprite.ts', 'data/PixelArt.ts', 'data/Levels.ts', 'core/GameModel.ts', 'core/Display.ts', 'core/Gallery.ts', 'core/Haptics.ts', 'core/Melody.ts', 'data/Melodies.ts', 'core/Quests.ts', 'core/Forest.ts'];
 
 function compile() {
     fs.rmSync(OUT, { recursive: true, force: true });

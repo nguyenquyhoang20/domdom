@@ -3,10 +3,12 @@ import { DESIGN_H, DESIGN_W, FLIGHT_TIME, HARD_BONUS, HUD, PAD_SIZE, PRICE_HINT,
 } from './config/GameConfig';
 import { collectedCount } from './core/Gallery';
 import { GameListener, GameModel, KingSummon } from './core/GameModel';
+import { BadgeId, GameEvent, QuestId } from './core/Quests';
 import { Px } from './core/Types';
 import { TUTORIAL_LEVEL } from './data/Levels';
 import { allowLeave, canQuit, listenBack, openPrivacy, quit } from './services/Platform';
 import { haptic } from './services/Haptics';
+import { badgeName, questText, report, rewardsWaiting } from './services/Progress';
 import { getSave } from './services/Save';
 import { sound } from './services/Sound';
 import { loadArt } from './view/Art';
@@ -23,6 +25,8 @@ import { ModalLayer } from './view/ModalLayer';
 import { PadsView } from './view/PadsView';
 import { PictureView } from './view/PictureView';
 import { GalleryScreen } from './view/GalleryScreen';
+import { QuestScreen } from './view/QuestScreen';
+import { DecorScreen } from './view/DecorScreen';
 import { HelperId, HelperItem, Screens } from './view/Screens';
 import { TitleScreen } from './view/TitleScreen';
 import { Toaster, ToastZone } from './view/Toast';
@@ -59,6 +63,9 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     private modals!: ModalLayer;
     private screens!: Screens;
     private gallery!: GalleryScreen;
+    private quests!: QuestScreen;
+    private decor!: DecorScreen;
+    private titleResumes = false;               // the title was opened from the map's "Trang chủ": "Chơi" goes back to the level
     private title!: TitleScreen;
     private tutorial!: Tutorial;
 
@@ -69,8 +76,9 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     private idle = 0;                           // seconds since the player last touched the screen (popup time not counted)
     private pairKey = '';                       // colours one jar short of a King, to know when the cabinet needs a redraw
     private boostNoted = false;                 // "tối đa 2 sao" already shown this level
-    /** fresh = first win of the level: its picture just joined "Bộ sưu tập". */
-    private lastWin: { stars: number; earned: number; fresh: boolean } | null = null;
+    private dotsPending = 0;                    // dots lit since the last quest report (sent with each row and at the end)
+    /** notes = gold lines of the win popup (new picture in "Bộ sưu tập", quests done, new badges). */
+    private lastWin: { stars: number; earned: number; notes: string[] } | null = null;
 
     start() {
         getSave();                                  // loads the save first: it sets the language
@@ -81,7 +89,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             this.build();
             const save = getSave();
             save.onCoins(c => { this.hud.setCoins(c); this.pads.setCoins(c); });
-            this.hud.setGift(save.dailyStatus().canClaim);
+            this.refreshDot();
             this.model.listener = this;
             this.node.on(Node.EventType.TOUCH_START, () => { this.idle = 0; }, this, true);   // touches on any button or jar
             input.on(Input.EventType.TOUCH_START, () => { this.idle = 0; });                 // touches on empty places
@@ -141,12 +149,15 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.fx = new Effects(root);
         this.juice = new Juice(root, root);
         this.picture.onRowLit = y => this.rowLit(y);
+        this.juice.onPraise = level => this.track({ kind: 'praise', level });
         const ui = mkNode('ui', root, DESIGN_W, DESIGN_H);
         this.toaster = new Toaster(ui, this.layout, () => this.toastZone(), () => this.hud.lowGap());
         this.modals = new ModalLayer(ui);
         this.fireworks = new Fireworks(ui, this.layout);              // above the popups: the win popup opens under it
         this.screens = new Screens(this.modals, this.toaster);
         this.gallery = new GalleryScreen(this.modals, this.toaster);
+        this.quests = new QuestScreen(this.modals, this.toaster);
+        this.decor = new DecorScreen(this.modals, this.toaster);
         this.title = new TitleScreen(ui, () => this.layout.screenH);
         this.tutorial = new Tutorial(this, new Coach(ui, () => this.layout.screenH, () => this.skipTutorial()));
     }
@@ -154,19 +165,33 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     // ---------------------------------------------------------------- title screen, settings, tutorial
     /** The big button on the title screen: 'Chơi ngay' for a new player, else the newest level. */
     private playText(): string {
-        const save = getSave();
+        const save = getSave(), m = this.model;
+        if (this.titleResumes) return m.levelIdx < 0 ? L('Chơi tiếp', 'Continue') : L(`Chơi tiếp  ·  Màn ${m.levelIdx + 1}`, `Continue  ·  Level ${m.levelIdx + 1}`);
         return !save.hasSeen('tutorial') ? L('Chơi ngay', 'Play now') : L(`Chơi  ·  Màn ${save.d.unlocked + 1}`, `Play  ·  Level ${save.d.unlocked + 1}`);
     }
 
-    private showTitle() {
+    /** The title opened from the map's "Trang chủ" goes away: back to the level under way (or to its result). */
+    private backToLevel() {
+        this.titleResumes = false;
+        this.title.hide(true);
+        this.resume();
+    }
+
+    /** resume = opened from the map over a level under way: "Chơi tiếp" goes back to it (or to its result). */
+    private showTitle(resume = false) {
+        this.titleResumes = resume;
         this.title.show(this.playText(), {
-            play: () => this.closeTitle(),
-            tutorial: () => { this.title.hide(true); this.startLevel(TUTORIAL_LEVEL, true); },
+            play: () => { if (this.titleResumes) this.backToLevel(); else this.closeTitle(); },
+            quests: () => this.openQuests(),
+            decorate: () => this.decor.open(id => this.title.addDecor(id)),
             settings: () => this.openSettings(),
             privacy: () => openPrivacy(),
             gallery: () => this.openGallery(),
-        });
+        }, rewardsWaiting());
     }
+
+    /** "Nhiệm vụ", from the title screen or over the map. */
+    private openQuests() { this.quests.open(() => this.refreshDot()); }
 
     /** "Bộ sưu tập", from the title screen or over the map; "Chơi lại" there plays that level. */
     private openGallery() {
@@ -226,6 +251,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     // ---------------------------------------------------------------- flow
     /** Starts level i (TUTORIAL_LEVEL = the tutorial; freshTutorial = from its first step, not from free play). */
     private startLevel(i: number, freshTutorial = false) {
+        this.track({ kind: 'dots', n: 0 }, true);                           // the last level's dots still to count
         this.tutorial.end();
         this.modals.closeAll();
         this.toaster.clear();
@@ -233,6 +259,8 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.fx.clear();
         this.fireworks.clear();
         this.juice.clear();
+        this.juice.setSong(i);
+        sound.stopSong();                                                   // the last picture's phrase
         this.kingAnims = 0;
         this.flying = 0;
         this.idle = 0;
@@ -284,16 +312,19 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         m.finish();
         this.picture.markDirty();
         this.hud.flashProgress();
-        sound.win();
+        sound.song(m.levelIdx);                                             // Tranh biết hát: the tune's first phrase
         haptic('win');
         if (m.levelIdx < 0) {                                                           // the tutorial: no stars, no coins
             getSave().firstTime('tutorial');
             this.tutorial.end();
-            this.lastWin = { stars: 3, earned: 0, fresh: false };
+            this.lastWin = { stars: 3, earned: 0, notes: [] };
         } else {
-            const stars = m.stars(), fresh = getSave().starsOf(m.levelIdx) === 0;
+            const stars = m.stars(), prevStars = getSave().starsOf(m.levelIdx);
             const { earned } = getSave().result(m.levelIdx, stars, m.hard ? HARD_BONUS : 0);
-            this.lastWin = { stars, earned, fresh };
+            const notes = prevStars === 0 ? [L(`Tranh mới trong Bộ sưu tập (${collectedCount(getSave().d.stars, GameModel.LEVEL_COUNT)}/${GameModel.LEVEL_COUNT})`,
+                `New picture in your Collection (${collectedCount(getSave().d.stars, GameModel.LEVEL_COUNT)}/${GameModel.LEVEL_COUNT})`)] : [];
+            const done = this.track({ kind: 'win', stars, prevStars, hard: m.hard }, true);
+            this.lastWin = { stars, earned, notes: notes.concat(this.doneLines(done.quests, done.badges)) };
             if (earned > 0) this.scheduleOnce(() => sound.coin(), WIN_POPUP_DELAY + 0.75);
         }
         if (!reducedMotion()) this.picture.celebrate();
@@ -309,21 +340,55 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             map: () => this.openMap(),
             replay: () => this.startLevel(m.levelIdx),
             next: () => { if (m.levelIdx + 1 < GameModel.LEVEL_COUNT) this.startLevel(m.levelIdx + 1); else this.screens.allClear(() => this.openMap()); },
-        }, w.fresh ? { collected: collectedCount(getSave().d.stars, GameModel.LEVEL_COUNT), total: GameModel.LEVEL_COUNT } : null);
+        }, w.notes);
     }
 
     private openMap() {
         this.screens.map({
             pick: i => this.startLevel(i),
             gallery: () => this.openGallery(),
-            giftClaimed: () => this.hud.setGift(false),
+            quests: () => this.openQuests(),
+            home: () => { this.modals.closeAll(); this.showTitle(true); },
+            giftClaimed: () => this.refreshDot(),
             closed: () => this.resume(),
             back: () => this.leaveRequest(),
             settings: () => this.openSettings(),
         });
     }
 
-    private openDaily() { this.screens.daily(() => this.hud.setGift(false)); }
+    private openDaily() { this.screens.daily(() => this.refreshDot()); }
+
+    /** The red dots: the level button (the daily gift or a reward waiting), Nhiệm vụ on the title and on the map. */
+    private refreshDot() {
+        const waiting = rewardsWaiting();
+        this.hud.setGift(getSave().dailyStatus().canClaim || waiting);
+        this.title.setQuestDot(waiting);
+        this.screens.setQuestDot(waiting);
+    }
+
+    /**
+     * Daily quests and badges count only real levels (not the tutorial). The dots lit since the last report go first.
+     * What it finished shows as a small message, unless quiet (the win popup lists it instead).
+     */
+    private track(e: GameEvent, quiet = false): { quests: QuestId[]; badges: BadgeId[] } {
+        const out = { quests: [] as QuestId[], badges: [] as BadgeId[] };
+        if (this.model.levelIdx < 0) { this.dotsPending = 0; return out; }
+        const add = (r: { quests: QuestId[]; badges: BadgeId[] }) => { out.quests.push(...r.quests); out.badges.push(...r.badges); };
+        if (this.dotsPending > 0) { const n = this.dotsPending; this.dotsPending = 0; add(report({ kind: 'dots', n })); }
+        if (e.kind !== 'dots' || e.n > 0) add(report(e));
+        if (!quiet && (out.quests.length || out.badges.length)) this.toaster.show(this.doneLines(out.quests, out.badges).join('\n'), 2.2, 'tip');
+        if (out.quests.length || out.badges.length) this.refreshDot();
+        return out;
+    }
+
+    private doneLines(quests: QuestId[], badges: BadgeId[]): string[] {
+        const lines: string[] = [];
+        if (quests.length === 1) lines.push(L(`Xong nhiệm vụ: ${questText(quests[0])}`, `Quest done: ${questText(quests[0])}`));
+        else if (quests.length > 1) lines.push(L(`Xong ${quests.length} nhiệm vụ`, `${quests.length} quests done`));
+        if (badges.length === 1) lines.push(L(`Huy hiệu mới: ${badgeName(badges[0])}`, `New badge: ${badgeName(badges[0])}`));
+        else if (badges.length > 1) lines.push(L(`${badges.length} huy hiệu mới`, `${badges.length} new badges`));
+        return lines;
+    }
 
     /** The map was closed over a finished level: show its result again. */
     private resume() {
@@ -336,7 +401,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     /** Back (Android) / Esc: the popup on top decides; while playing, it opens the map. */
     private onBack() {
         if (!this.ready || this.modals.back()) return;
-        if (this.title.visible) { this.leaveRequest(); return; }
+        if (this.title.visible) { if (this.titleResumes) this.backToLevel(); else this.leaveRequest(); return; }   // from "Trang chủ": back to the level
         if (this.tutorial.showing) return;                                  // the coach mark has its own "Bỏ qua"
         if (this.model.state !== 'done') this.openMap();
     }
@@ -534,6 +599,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
 
     fireflyLaunched(pad: number, p: Px) {
         const gen = this.gen;
+        if (this.model.levelIdx >= 0) this.dotsPending++;
         this.flying++;
         this.fx.flyDot(this.pads.padPos(pad), this.picture.world(p), this.model.pal[p.c], 0, FLIGHT_TIME, 14, () => {
             if (gen !== this.gen) return;
@@ -546,6 +612,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     /** Picture row y is fully lit: a sweep of light, and a praise word when rows keep coming quickly. */
     private rowLit(y: number) {
         const m = this.model;
+        this.track({ kind: 'row' });
         if (m.levelIdx < 0 && this.tutorial.showing) return;                  // keep the coach marks clear
         const row = m.px.slice(y * m.W, (y + 1) * m.W), colors: string[] = [];
         row.forEach(p => { const c = m.pal[p.c]; if (colors.indexOf(c) < 0) colors.push(c); });
@@ -571,6 +638,8 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             at => { if (gen === this.gen) this.juice.shockwave(at, col); });
         sound.king();
         haptic('king');
+        if (this.model.levelIdx >= 0) this.dotsPending += e.total;          // the King's dots count for "Thắp 300 đốm sáng"
+        this.track({ kind: 'king' });
         const first = getSave().firstTime('king');                           // the tutorial explains it in its own words
         if (first && !this.tutorial.active) {
             this.toaster.show(L(`Đom Đóm Chúa!\n${sources.length} lọ cùng màu hợp lại,\nthắp ${e.total} điểm ở mọi nơi\nvà giải phóng bệ.`, `Firefly King!\n${sources.length} jars of one colour joined,\nlit ${e.total} dots everywhere\nand freed the pads.`), 3.5, 'must');
@@ -584,6 +653,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
 
     levelLost() {
         const m = this.model;
+        this.track({ kind: 'dots', n: 0 }, true);
         sound.lose();
         haptic('lose');
         this.screens.lose({ pad: m.padCount < m.maxPads, ret: m.returnTarget() >= 0, king: m.kingHelps() }, {

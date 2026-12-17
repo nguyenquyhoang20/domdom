@@ -4,11 +4,12 @@ import { collectedCount, galleryPageCount, galleryPageLevels, galleryStartPage }
 import { LEVEL_COUNT, LEVELS } from '../data/Levels';
 import { getSave } from '../services/Save';
 import { L } from '../services/I18n';
+import { sound } from '../services/Sound';
 import { spr } from './Art';
 import { PictureSheet, pictureSheet } from './GalleryArt';
 import { ModalLayer } from './ModalLayer';
 import { Toaster } from './Toast';
-import { clearChildren, hex, mkButton, mkLabel, mkNode, shadowed } from './Widgets';
+import { clearChildren, hex, mkButton, mkLabel, mkNode, pressable, shadowed } from './Widgets';
 
 export interface GalleryActions {
     /** Play a won level again (from the big view of its picture). */
@@ -85,7 +86,7 @@ export class GalleryScreen {
         });
     }
 
-    /** One picture big, with its name and stars; "Chơi lại" plays that level again. */
+    /** One picture big, with its name and stars; "♪" sings its tune, "Chơi lại" plays that level again. */
     private picture(level: number, on: GalleryActions) {
         const save = getSave(), lv = LEVELS[level];
         this.modals.show(L(lv.name, lv.en), '', [
@@ -99,6 +100,15 @@ export class GalleryScreen {
             const st = save.starsOf(level);
             for (let s = 0; s < 3; s++) spr(card, s < st ? 'star' : 'star_off', 46, 46, -52 + s * 52, -246 + (s === 1 ? 6 : 0));
             shadowed(mkLabel(card, L(`Màn ${level + 1}`, `Level ${level + 1}`), HUD.minFont, hex(COLOR.textSoft), 0, -292, false));
-        });
+            // Tranh biết hát: the first phrase of the picture's tune (silent with the Sound setting off: say so)
+            const note = mkNode('song', card, 88, 88, 214, -262);
+            spr(note, 'orb', 88, 88, 0, 0, hex(COLOR.accent));
+            spr(note, 'orb_gloss', 88, 88);
+            shadowed(mkLabel(note, '♪', 50, hex(COLOR.text), 0, 2, false));
+            pressable(note, () => {
+                if (!sound.soundOn) this.toaster.show(L('Bật Âm thanh trong Cài đặt để nghe', 'Turn Sound on in Settings to listen'), 2, 'now');
+                else sound.song(level);
+            });
+        }, { onClose: () => sound.stopSong() });
     }
 }
