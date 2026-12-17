@@ -64,10 +64,26 @@ export function report(e: GameEvent): { quests: QuestId[]; badges: BadgeId[] } {
     if (!reached) reached = reachedNow();
     const quests = applyEvent(questState(), e);
     countEvent(s.d.progress.counters, e);
-    const now = reachedNow(), badges = BADGES.map(b => b.id).filter(id => now[id] > reached![id]);
-    reached = now;
+    const badges = takeNewBadges();
     if (e.kind !== 'dots' || quests.length) s.persist();                // dots come in small batches: saved with the next event
     return { quests, badges };
+}
+
+/**
+ * The badges that reached a new tier since the last look (a level's events, the daily gift's streak, the day's chest),
+ * each announced once.
+ */
+export function takeNewBadges(): BadgeId[] {
+    if (!reached) { reached = reachedNow(); return []; }
+    const now = reachedNow(), ids = BADGES.map(b => b.id).filter(id => now[id] > reached![id]);
+    reached = now;
+    return ids;
+}
+
+/** "Huy hiệu mới: …" for badges just reached ('' for none). */
+export function badgeNews(ids: BadgeId[]): string {
+    if (ids.length === 1) return L(`Huy hiệu mới: ${badgeName(ids[0])}`, `New badge: ${badgeName(ids[0])}`);
+    return ids.length > 1 ? L(`${ids.length} huy hiệu mới`, `${ids.length} new badges`) : '';
 }
 
 /** Coins of quest i if finished (paid now), else 0. */

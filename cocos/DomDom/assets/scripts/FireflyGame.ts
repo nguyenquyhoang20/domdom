@@ -8,7 +8,7 @@ import { Px } from './core/Types';
 import { TUTORIAL_LEVEL } from './data/Levels';
 import { allowLeave, canQuit, listenBack, openPrivacy, quit } from './services/Platform';
 import { haptic } from './services/Haptics';
-import { badgeName, questText, report, rewardsWaiting } from './services/Progress';
+import { badgeNews, questText, report, rewardsWaiting } from './services/Progress';
 import { getSave } from './services/Save';
 import { sound } from './services/Sound';
 import { loadArt } from './view/Art';
@@ -260,6 +260,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.fireworks.clear();
         this.juice.clear();
         this.juice.setSong(i);
+        this.refreshDot();                                                  // a new day may have new quests
         sound.stopSong();                                                   // the last picture's phrase
         this.kingAnims = 0;
         this.flying = 0;
@@ -385,8 +386,8 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         const lines: string[] = [];
         if (quests.length === 1) lines.push(L(`Xong nhiệm vụ: ${questText(quests[0])}`, `Quest done: ${questText(quests[0])}`));
         else if (quests.length > 1) lines.push(L(`Xong ${quests.length} nhiệm vụ`, `${quests.length} quests done`));
-        if (badges.length === 1) lines.push(L(`Huy hiệu mới: ${badgeName(badges[0])}`, `New badge: ${badgeName(badges[0])}`));
-        else if (badges.length > 1) lines.push(L(`${badges.length} huy hiệu mới`, `${badges.length} new badges`));
+        const news = badgeNews(badges);
+        if (news) lines.push(news);
         return lines;
     }
 
@@ -638,7 +639,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             at => { if (gen === this.gen) this.juice.shockwave(at, col); });
         sound.king();
         haptic('king');
-        if (this.model.levelIdx >= 0) this.dotsPending += e.total;          // the King's dots count for "Thắp 300 đốm sáng"
+        if (this.model.levelIdx >= 0) this.dotsPending += e.targets.length; // the King's dots count for "Thắp 300 đốm sáng"
         this.track({ kind: 'king' });
         const first = getSave().firstTime('king');                           // the tutorial explains it in its own words
         if (first && !this.tutorial.active) {

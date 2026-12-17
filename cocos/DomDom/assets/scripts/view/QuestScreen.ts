@@ -2,7 +2,7 @@ import { Color, Graphics, Label, Node, UITransform } from 'cc';
 import { COLOR, HUD } from '../config/GameConfig';
 import { BADGES, BADGE_COINS, BadgeId, QUESTS, QUEST_BONUS, QuestId, chestReady } from '../core/Quests';
 import { L } from '../services/I18n';
-import { badgeName, badgeRows, claimBadge, claimChestNow, claimQuestAt, questState, questText } from '../services/Progress';
+import { badgeName, badgeNews, badgeRows, claimBadge, claimChestNow, claimQuestAt, questState, questText, takeNewBadges } from '../services/Progress';
 import { sound } from '../services/Sound';
 import { hasArt, spr } from './Art';
 import { ModalLayer } from './ModalLayer';
@@ -70,7 +70,7 @@ export class QuestScreen {
         const todayWaiting = chestReady(s) || s.list.some(q => !q.claimed && q.n >= QUESTS.find(x => x.id === q.id)!.target);
         let tab: 'today' | 'badges' = !todayWaiting && rows.some(r => r.tier > r.claimed) ? 'badges' : 'today';
         let tabs: Node, body: Node;
-        const paid = (n: number) => { if (!n) return; sound.coin(); draw(); onChange(); };
+        const paid = (n: number) => { if (n) sound.coin(); draw(); onChange(); };
         const draw = () => {
             clearChildren(tabs);
             clearChildren(body);
@@ -109,7 +109,11 @@ export class QuestScreen {
         leftLabel(chest, L('Rương ngày: nhận đủ 3 nhiệm vụ', "Day's chest: claim all 3"), 26, hex(COLOR.gold), -190, 36, true);
         bar(chest, -190, -26, 270, got, s.list.length);
         if (s.chest) shadowed(mkLabel(chest, '✓', 48, hex('#7be07b'), 200, -24));
-        else if (chestReady(s)) mkButton(chest, L(`Nhận +${QUEST_BONUS}`, `Claim +${QUEST_BONUS}`), 160, 76, 196, -24, hex(COLOR.accent), hex(COLOR.text), () => paid(claimChestNow()), 26);
+        else if (chestReady(s)) mkButton(chest, L(`Nhận +${QUEST_BONUS}`, `Claim +${QUEST_BONUS}`), 160, 76, 196, -24, hex(COLOR.accent), hex(COLOR.text), () => {
+            const n = claimChestNow(), news = badgeNews(takeNewBadges());           // the chest counts for "Chăm chỉ"
+            paid(n);
+            if (news) this.toaster.show(news, 2.2, 'now');
+        }, 26);
         else reward(chest, 200, -26, QUEST_BONUS);
         shadowed(mkLabel(body, L('Nhiệm vụ mới lúc nửa đêm', 'New quests at midnight'), HUD.minFont, hex(COLOR.textSoft), 0, -296));
     }
@@ -121,7 +125,7 @@ export class QuestScreen {
             const row = mkNode('badge', body, 560, 80, 0, 300 - i * 88);
             spr(row, 'panel', 560, 80);
             spr(row, hasArt('medal') ? 'medal' : 'star', 60, 60, -240, 0, hex(MEDAL[r.claimed]));
-            leftLabel(row, badgeName(r.id) + (r.claimed ? '  ·  ' + tiers[r.claimed - 1] : ''), 26, hex(COLOR.gold), -198, 16, true);
+            leftLabel(row, badgeName(r.id) + (r.claimed ? '  ·  ' + tiers[r.claimed - 1] : ''), 24, hex(COLOR.gold), -198, 16, true);
             leftLabel(row, r.claimed >= 3 ? L('Đã đủ 3 bậc', 'All 3 tiers done') : `${unit(r.id)}: ${Math.min(r.value, b.tiers[r.claimed])}/${b.tiers[r.claimed]}`,
                 HUD.minFont, hex(COLOR.textSoft), -198, -18);
             if (r.claimed >= 3) return;

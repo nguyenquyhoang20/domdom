@@ -128,7 +128,7 @@ Cách vẽ lại:
 3. Mở http://localhost:8094/tools/art3d/ và gõ `PREVIEW(2)` để xem atlas, hoặc `SAVE()` để ghi cả hai bản vào project.
 4. Build lại game.
 
-Trang thử `/tools/art3d/lab.html` (cùng cấu hình) dựng từng phần riêng để xem khi chỉnh: `sheet()` (linh vật), `fliers()` (đom đóm bay theo màu bình), `boosts()` (icon trợ giúp ở cỡ 54 và 46 px), `extras()` (hình nhỏ cũ/mới và popup thắng), `digits()` (chữ số trên huy hiệu lọ và thẻ dây leo), `last()` (7 hình đợt cuối, cũ cạnh mới, và cách chúng hiện trong game), `forest()` (màn hình mở đầu với hình tạm và với hình 3D, từng món ở cỡ gấp đôi, huân chương 4 hạng, hai nút tròn). Muốn lưu ảnh mẫu mà không đụng atlas thì mở trang thử qua cấu hình `art3d-preview` (cổng 8095): ảnh ghi vào `downloads/`.
+Trang thử `/tools/art3d/lab.html` (cùng cấu hình) dựng từng phần riêng để xem khi chỉnh: `sheet()` (linh vật), `fliers()` (đom đóm bay theo màu bình), `boosts()` (icon trợ giúp ở cỡ 54 và 46 px), `extras()` (hình nhỏ cũ/mới và popup thắng), `digits()` (chữ số trên huy hiệu lọ và thẻ dây leo), `last()` (7 hình đợt cuối, cũ cạnh mới, và cách chúng hiện trong game), `forest()` (chạy `node tools/forest-lights.js` trước để có `downloads/forest-lights.json`; màn hình mở đầu với hình tạm và với hình 3D, từng món ở cỡ gấp đôi, huân chương 4 hạng, hai nút tròn). Muốn lưu ảnh mẫu mà không đụng atlas thì mở trang thử qua cấu hình `art3d-preview` (cổng 8095): ảnh ghi vào `downloads/`.
 
 Công cụ 2D cũ `tools/art/art.js` (cấu hình `art`) không còn dùng để ghi atlas nữa.
 
@@ -155,7 +155,7 @@ Công cụ 2D cũ `tools/art/art.js` (cấu hình `art`) không còn dùng để
 
 **Huy hiệu** (cùng bảng, thẻ **Huy hiệu**): 8 huy hiệu (thắng màn, sao, 3 sao, màn khó, gọi Chúa, hàng đã thắp, số ngày mở rương, chuỗi ngày), mỗi cái 3 hạng đồng – bạc – vàng, thưởng 30 / 80 / 200 xu. Huân chương là một hình trắng, tô màu theo hạng. Có thưởng chờ nhận thì nút Nhiệm vụ và nút Màn trên đầu màn chơi có chấm đỏ.
 
-**Khu rừng sáng dần** (`view/ForestView.ts`, chỗ đặt ở `core/Forest.ts`): màn hình mở đầu có một đốm sáng cho mỗi màn đã thắng. 40 đốm đầu nằm trong tán cây, sau đó lên trời. Đốm mới (từ lần mở trước) bừng sáng lần lượt; save nhớ các đốm đã thấy (`forest.seen`). Chỗ đặt tính theo toạ độ ảnh nền, và bài kiểm tra đảm bảo không đốm nào, không món nào đè linh vật, logo, nút hay chân trang trên mọi máy cao 1280–1600.
+**Khu rừng sáng dần** (`view/ForestView.ts`, chỗ đặt ở `core/Forest.ts`): màn hình mở đầu có một đốm sáng cho mỗi màn đã thắng. 40 đốm đầu nằm trong tán cây, sau đó lên trời (nhỏ và dịu hơn, như ở xa). Máy bật "giảm chuyển động" thì đốm không nhấp nháy, không bừng lên. Đốm mới (từ lần mở trước) bừng sáng lần lượt; save nhớ các đốm đã thấy (`forest.seen`). Chỗ đặt tính theo toạ độ ảnh nền, và bài kiểm tra đảm bảo không đốm nào, không món nào đè linh vật, logo, nút hay chân trang trên mọi máy cao 1280–1600.
 
 **Trang trí rừng** (`view/DecorScreen.ts`, nút tròn **Trang trí** góc trên trái màn hình mở đầu): 8 món mua một lần bằng xu, mỗi món một chỗ cố định: dây đèn lồng 100, vòng nấm phát sáng 150, cột đèn đom đóm 200, xích đu trên cây 250, cầu gỗ nhỏ 300, ao sen 400, nhà gỗ nhỏ 500, cây đào nở hoa 600 (tổng 2.500 xu). Mua xong bảng đóng lại và món mới nảy lên trong rừng. Thiếu xu thì báo còn thiếu bao nhiêu.
 

@@ -18,6 +18,9 @@ export function bgToScreenY(row: number, H: number): number {
 export function bgToScreenX(x: number, H: number): number { return (x - BG_W / 2) * bgScale(H); }
 
 /** The round "Trang trí" button, top left of the title screen (y = H/2 − 90), with its name under it (labelDy). */
+/** The first lights are in the tree tops; the rest light up the night sky. */
+export const CANOPY_LIGHTS = 40;
+
 export const DECOR_BUTTON = { x: -290, size: 92, labelDy: -70 };
 const box = (cx: number, cy: number, w: number, h: number): Rect => ({ x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 });
 
@@ -80,7 +83,7 @@ function makeLights(): Spot[] {
         }
         return out;
     };
-    const trees = pick(450, 860, 40, 26, []);
+    const trees = pick(450, 860, CANOPY_LIGHTS, 26, []);
     const sky = pick(150, 860, 100 - trees.length, 28, trees);
     return trees.concat(sky);
 }

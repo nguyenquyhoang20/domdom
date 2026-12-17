@@ -1,6 +1,6 @@
 import { Node, UIOpacity, Vec3, tween } from 'cc';
 import { DESIGN_W } from '../config/GameConfig';
-import { DECORS, FOREST_LIGHTS, bgScale, bgToScreenX, bgToScreenY } from '../core/Forest';
+import { CANOPY_LIGHTS, DECORS, FOREST_LIGHTS, bgScale, bgToScreenX, bgToScreenY } from '../core/Forest';
 import { hasArt, spr } from './Art';
 import { reducedMotion } from './Juice';
 import { hex, mkNode } from './Widgets';
@@ -13,7 +13,8 @@ const STAND_IN: { [id: string]: string } = {
 
 /**
  * Khu rừng sáng dần on the title screen: one light in the trees (then the sky) per level won, and the decorations bought.
- * Lights won since the title was last seen (not in `seen`) burst in one after another. Drawn in layers (decorations,
+ * Lights won since the title was last seen (not in `seen`) burst in one after another (they just appear with reduced
+ * motion). The first CANOPY_LIGHTS are in the tree tops; the sky ones are smaller and softer, as if farther away. Drawn in layers (decorations,
  * glows, cores) so the whole forest takes a few draw batches.
  */
 export function buildForest(root: Node, H: number, won: (i: number) => boolean, owned: string[], seen: number[]):
@@ -35,12 +36,13 @@ export function buildForest(root: Node, H: number, won: (i: number) => boolean, 
     FOREST_LIGHTS.forEach((p, i) => {
         if (!won(i)) return;
         const x = bgToScreenX(p.x, H), y = bgToScreenY(p.y, H);
-        const g = spr(glows, 'glow', 54, 54, x, y, hex('#ffe27a', 170)).node;
-        const c = spr(cores, 'dot', 14, 14, x, y, hex('#fff6c8')).node;
+        const sky = i >= CANOPY_LIGHTS;                                   // far away in the night sky: smaller, softer
+        const g = spr(glows, 'glow', sky ? 36 : 54, sky ? 36 : 54, x, y, hex('#ffe27a', sky ? 110 : 170)).node;
+        const c = spr(cores, 'dot', sky ? 9 : 14, sky ? 9 : 14, x, y, hex('#fff6c8', sky ? 210 : 255)).node;
         const fresh = seen.indexOf(i) < 0;
-        if (fresh) {
-            const at = 0.5 + newLights.length * 0.12;
-            newLights.push(i);
+        if (fresh) newLights.push(i);
+        if (fresh && !still) {
+            const at = 0.5 + (newLights.length - 1) * 0.12;
             [g, c].forEach(n => {
                 n.setScale(0, 0, 1);
                 tween(n).delay(at).to(0.22, { scale: new Vec3(1.8, 1.8, 1) }, { easing: 'backOut' })
@@ -59,7 +61,7 @@ export function buildForest(root: Node, H: number, won: (i: number) => boolean, 
         newLights,
         addDecor(id: string) {
             const n = drawDecor(id);
-            if (!n) return;
+            if (!n || still) return;
             n.setScale(0.2, 0.2, 1);
             tween(n).to(0.3, { scale: new Vec3(1.15, 1.15, 1) }, { easing: 'backOut' }).to(0.15, { scale: new Vec3(1, 1, 1) }).start();
         },

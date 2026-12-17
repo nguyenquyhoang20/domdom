@@ -55,7 +55,7 @@ class SoundSystem {
     get soundOn(): boolean { return getSave().d.settings.sound; }
     get musicOn(): boolean { return getSave().d.settings.music; }
 
-    setSound(on: boolean) { getSave().setSetting('sound', on); if (on) this.click(); }
+    setSound(on: boolean) { getSave().setSetting('sound', on); if (on) this.click(); else this.stopSong(); }
 
     setMusic(on: boolean) {
         getSave().setSetting('music', on);

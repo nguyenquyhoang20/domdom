@@ -3,7 +3,7 @@ import { COLOR, HUD, PRICE_KING, PRICE_PAD, PRICE_RETURN } from '../config/GameC
 import { isHard } from '../data/Difficulty';
 import { LEVEL_COUNT } from '../data/Levels';
 import { DAILY, getSave } from '../services/Save';
-import { rewardsWaiting } from '../services/Progress';
+import { badgeNews, rewardsWaiting, takeNewBadges } from '../services/Progress';
 import { haptic, vibrationAvailable } from '../services/Haptics';
 import { sound } from '../services/Sound';
 import { artHdBlocked, artIsHd, hasArt, spr } from './Art';
@@ -239,7 +239,7 @@ export class Screens {
             shadowed(mkLabel(gear, L('Cài đặt', 'Settings'), HUD.minFont, hex(COLOR.textSoft), 0, -36));
             gear.on(Node.EventType.TOUCH_END, () => { sound.click(); on.settings(); });
             // home: a round button on the card's top-left corner (the gear and the gift already hold the header)
-            roundButton(card, hasArt('home_btn') ? 'home_btn' : hasArt('decor_btn') ? 'decor_btn' : 'gift', 80, -288, 528, hex(COLOR.accent), () => on.home());
+            roundButton(card, hasArt('home_btn') ? 'home_btn' : hasArt('decor_btn') ? 'decor_btn' : 'gift', 88, -290, 544, hex(COLOR.accent), () => on.home());
             draw();
         }, {
             onBack: () => on.back(),
@@ -264,9 +264,9 @@ export class Screens {
             : L(`Đã nhận quà hôm nay (chuỗi ${s.streak} ngày).\nQuay lại vào ngày mai nhé!`, `Today's gift is claimed (${s.streak}-day streak).\nCome back tomorrow!`);
         const buttons: ModalButton[] = s.canClaim
             ? [{ label: L(`Nhận ${DAILY[s.day - 1]} xu`, `Get ${DAILY[s.day - 1]} coins`), primary: true, onClick: () => {
-                const r = save.claimDaily();
+                const r = save.claimDaily(), news = badgeNews(takeNewBadges());    // the streak counts for "Ngày nào cũng ghé"
                 sound.coin();
-                this.toaster.show(`+${r} xu`);
+                this.toaster.show(news ? `+${r} xu\n${news}` : `+${r} xu`, news ? 2.2 : 1.8);
                 if (this.mapGiftDot && this.mapGiftDot.isValid) this.mapGiftDot.active = false;
                 onClaimed();
             } }]
