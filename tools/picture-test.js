@@ -266,6 +266,133 @@ test('10 bài dân ca đọc được, đủ dài, trong tầm C4–C6, câu đ�
     }
 });
 
+// ------------------------------------------------------------------ nhiệm vụ ngày và huy hiệu
+const ALL_EL = { wonAny: true, reachedHard: true };
+test('nhiệm vụ ngày: cùng ngày cùng 3 nhiệm vụ khác nhau', () => {
+    const { dailyQuests } = load('core/Quests.js');
+    const a = dailyQuests('2026-12-17', ALL_EL), b = dailyQuests('2026-12-17', ALL_EL);
+    assert.deepStrictEqual(a, b);
+    assert.strictEqual(a.length, 3);
+    assert.strictEqual(new Set(a).size, 3);
+});
+test('nhiệm vụ ngày: 30 ngày liền có ít nhất 5 bộ khác nhau', () => {
+    const { dailyQuests } = load('core/Quests.js');
+    const sets = new Set();
+    for (let d = 1; d <= 30; d++) sets.add(dailyQuests('2026-11-' + String(d).padStart(2, '0'), ALL_EL).slice().sort().join());
+    assert.ok(sets.size >= 5, 'chỉ có ' + sets.size + ' bộ');
+});
+test('nhiệm vụ ngày: chưa thắng màn nào thì không có "thắng lại", chưa tới màn khó thì không có "màn khó"', () => {
+    const { dailyQuests } = load('core/Quests.js');
+    for (let d = 1; d <= 60; d++) {
+        const day = '2027-01-' + String(d).padStart(2, '0');
+        assert.ok(!dailyQuests(day, { wonAny: false, reachedHard: true }).includes('replay'), day);
+        assert.ok(!dailyQuests(day, { wonAny: true, reachedHard: false }).includes('hard'), day);
+    }
+});
+test('nhiệm vụ ngày: cùng ngày giữ tiến độ, qua nửa đêm làm mới', () => {
+    const { ensureDay } = load('core/Quests.js');
+    const s = ensureDay(null, '2026-12-17', ALL_EL);
+    s.list[0].n = 1; s.list[0].claimed = true;
+    assert.strictEqual(ensureDay(s, '2026-12-17', ALL_EL), s);
+    assert.strictEqual(s.list[0].n, 1);
+    const t = ensureDay(s, '2026-12-18', ALL_EL);
+    assert.strictEqual(t.day, '2026-12-18');
+    assert.ok(t.list.every(q => q.n === 0 && !q.claimed));
+    assert.strictEqual(t.chest, false);
+});
+const stateOf = (...ids) => ({ day: 'd', list: ids.map(id => ({ id, n: 0, claimed: false })), chest: false });
+test('nhiệm vụ: thắng tính "thắng 2 màn", 3 sao tính "không trợ giúp", màn đã thắng tính "thắng lại", màn khó tính "màn khó"', () => {
+    const { applyEvent } = load('core/Quests.js');
+    const s = stateOf('win', 'clean', 'replay', 'hard');
+    assert.deepStrictEqual(applyEvent(s, { kind: 'win', stars: 2, prevStars: 0, hard: false }), []);
+    assert.deepStrictEqual(s.list.map(q => q.n), [1, 0, 0, 0]);
+    assert.deepStrictEqual(applyEvent(s, { kind: 'win', stars: 3, prevStars: 1, hard: true }).sort(), ['clean', 'hard', 'replay', 'win']);
+    assert.deepStrictEqual(s.list.map(q => q.n), [2, 1, 1, 1]);
+});
+test('nhiệm vụ: hàng, đốm sáng, gọi Chúa, lời khen "Xuất sắc!"', () => {
+    const { applyEvent } = load('core/Quests.js');
+    const s = stateOf('rows', 'dots', 'king', 'combo');
+    applyEvent(s, { kind: 'row' });
+    applyEvent(s, { kind: 'dots', n: 25 });
+    applyEvent(s, { kind: 'king' });
+    assert.deepStrictEqual(applyEvent(s, { kind: 'praise', level: 1 }), [], '"Tuyệt vời!" chưa đủ');
+    assert.deepStrictEqual(s.list.map(q => q.n), [1, 25, 1, 0]);
+    assert.deepStrictEqual(applyEvent(s, { kind: 'praise', level: 2 }), ['combo']);
+});
+test('nhiệm vụ: dừng ở đích và chỉ báo xong một lần', () => {
+    const { applyEvent } = load('core/Quests.js');
+    const s = stateOf('dots');
+    assert.deepStrictEqual(applyEvent(s, { kind: 'dots', n: 299 }), []);
+    assert.deepStrictEqual(applyEvent(s, { kind: 'dots', n: 40 }), ['dots']);
+    assert.strictEqual(s.list[0].n, 300);
+    assert.deepStrictEqual(applyEvent(s, { kind: 'dots', n: 40 }), []);
+});
+test('nhận thưởng nhiệm vụ: chưa xong 0 xu, xong đúng số xu, bấm lần hai 0 xu', () => {
+    const { claimQuest, QUESTS } = load('core/Quests.js');
+    const s = stateOf('king');
+    assert.strictEqual(claimQuest(s, 0), 0);
+    s.list[0].n = 2;
+    assert.strictEqual(claimQuest(s, 0), QUESTS.find(q => q.id === 'king').coins);
+    assert.strictEqual(claimQuest(s, 0), 0);
+    assert.strictEqual(claimQuest(s, 7), 0, 'ô không có');
+});
+test('rương ngày: chỉ mở khi đã nhận đủ 3, thêm 50 xu một lần, đếm ngày chăm chỉ', () => {
+    const { claimChest, chestReady, QUEST_BONUS } = load('core/Quests.js');
+    const s = stateOf('win', 'rows', 'king'), c = { king: 0, rows: 0, quests: 0, streak: 0 };
+    s.list[0].claimed = s.list[1].claimed = true;
+    assert.strictEqual(chestReady(s), false);
+    assert.strictEqual(claimChest(s, c), 0);
+    s.list[2].claimed = true;
+    assert.strictEqual(chestReady(s), true);
+    assert.strictEqual(QUEST_BONUS, 50);
+    assert.strictEqual(claimChest(s, c), 50);
+    assert.strictEqual(claimChest(s, c), 0);
+    assert.strictEqual(c.quests, 1);
+    assert.strictEqual(chestReady(s), false);
+});
+test('bộ đếm huy hiệu: gọi Chúa và hàng đã thắp', () => {
+    const { countEvent } = load('core/Quests.js');
+    const c = { king: 0, rows: 0, quests: 0, streak: 0 };
+    countEvent(c, { kind: 'king' }); countEvent(c, { kind: 'row' }); countEvent(c, { kind: 'row' }); countEvent(c, { kind: 'dots', n: 9 });
+    assert.deepStrictEqual(c, { king: 1, rows: 2, quests: 0, streak: 0 });
+});
+test('huy hiệu từ sao đã lưu: số màn thắng, tổng sao, màn 3 sao, màn khó', () => {
+    const { badgeValue } = load('core/Quests.js');
+    const stars = { 0: 3, 1: 2, 4: 1 }, c = { king: 7, rows: 120, quests: 2, streak: 5 }, hard = i => i % 5 === 4;
+    assert.deepStrictEqual(['wins', 'stars', 'clean', 'hard', 'king', 'rows', 'quests', 'streak'].map(id => badgeValue(id, stars, c, hard)), [3, 6, 1, 1, 7, 120, 2, 5]);
+});
+test('bậc huy hiệu và nhận thưởng từng bậc 30 rồi 80, không vượt bậc chưa tới', () => {
+    const { badgeTier, claimBadgeTier, BADGES, BADGE_COINS } = load('core/Quests.js');
+    assert.deepStrictEqual(BADGE_COINS, [30, 80, 200]);
+    assert.deepStrictEqual(BADGES.find(b => b.id === 'rows').tiers, [100, 1000, 5000]);
+    assert.strictEqual(badgeTier('wins', 9), 0);
+    assert.strictEqual(badgeTier('wins', 49), 1);
+    assert.strictEqual(badgeTier('wins', 100), 3);
+    const p = { quests: null, counters: { king: 0, rows: 0, quests: 0, streak: 0 }, badges: {} };
+    assert.strictEqual(claimBadgeTier(p, 'wins', 60), 30);
+    assert.strictEqual(claimBadgeTier(p, 'wins', 60), 80);
+    assert.strictEqual(claimBadgeTier(p, 'wins', 60), 0, 'bậc vàng chưa tới');
+    assert.strictEqual(p.badges.wins, 2);
+});
+test('save cũ: tiến độ mặc định, chuỗi dài nhất lấy chuỗi quà hiện tại', () => {
+    const { normalizeProgress } = load('core/Quests.js');
+    assert.deepStrictEqual(normalizeProgress(undefined, 4), { quests: null, counters: { king: 0, rows: 0, quests: 0, streak: 4 }, badges: {} });
+    const kept = normalizeProgress({ counters: { king: 3, rows: 9, quests: 1, streak: 2 }, badges: { wins: 1 } }, 5);
+    assert.deepStrictEqual(kept.counters, { king: 3, rows: 9, quests: 1, streak: 5 }, 'chuỗi dài nhất không nhỏ hơn chuỗi hiện tại');
+    assert.deepStrictEqual(kept.badges, { wins: 1 });
+    assert.strictEqual(normalizeProgress({ counters: { king: 'x' } }, 0).counters.king, 0, 'giá trị hỏng về 0');
+});
+test('dấu đỏ: có thưởng nhiệm vụ, rương hoặc bậc huy hiệu đang chờ', () => {
+    const { normalizeProgress, rewardsWaiting, ensureDay } = load('core/Quests.js');
+    const p = normalizeProgress(undefined, 0), none = () => 0;
+    assert.strictEqual(rewardsWaiting(p, '2026-12-17', none), false);
+    assert.strictEqual(rewardsWaiting(p, '2026-12-17', id => (id === 'stars' ? 30 : 0)), true, 'huy hiệu đồng chờ nhận');
+    p.quests = ensureDay(null, '2026-12-17', ALL_EL);
+    p.quests.list[0].n = 999;
+    assert.strictEqual(rewardsWaiting(p, '2026-12-17', none), true, 'nhiệm vụ xong chờ nhận');
+    assert.strictEqual(rewardsWaiting(p, '2026-12-18', none), false, 'nhiệm vụ của hôm qua không còn');
+});
+
 // ------------------------------------------------------------------ run
 let failed = 0;
 try { compile(); } catch (e) { console.error('Không dịch được code TypeScript.'); process.exit(1); }
