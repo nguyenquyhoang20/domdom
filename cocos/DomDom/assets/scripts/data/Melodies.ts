@@ -3,6 +3,8 @@
 // "-" is a rest; "|" ends the first phrase, which plays when a picture is finished. Each line below is one 4/4 bar
 // (8 beats), except Bướm vàng, which is in 6/8 (6 beats a bar). Kept within C4–C6 (checked by the tests).
 
+import { Tune, parseSong, songFor } from '../core/Melody';
+
 export interface Song { vi: string; en: string; notes: string; }
 
 export const SONGS: Song[] = [
@@ -117,3 +119,10 @@ export const SONGS: Song[] = [
         D5/1 G5/1 B4/1 D5/1 C5/4`,
     },
 ];
+
+const tunes: Tune[] = [];
+/** The tune a level sings (one per group of 10 levels; the tutorial sings the first), read once. */
+export function tuneFor(level: number): Tune {
+    const k = songFor(level);
+    return tunes[k] || (tunes[k] = parseSong(SONGS[k].notes));
+}

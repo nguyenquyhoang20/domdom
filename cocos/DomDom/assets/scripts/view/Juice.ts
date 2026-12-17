@@ -7,8 +7,9 @@ import { spr } from './Art';
 import { clearChildren, destroyDeep, hex, mixHex, mkLabel, mkNode, shadowed } from './Widgets';
 
 // Extra feedback on top of Effects.ts ("juice"):
-//  - a picture row is fully lit: a band of light sweeps along it with a few sparkles, and a chime;
-//  - rows completed quickly one after another build a combo: the chime climbs, and at the 3rd, 5th, 7th, 10th and
+//  - a picture row is fully lit: a band of light sweeps along it with a few sparkles, and the next note of the
+//    picture's tune plays (Tranh biết hát);
+//  - rows completed quickly one after another build a combo: at the 3rd, 5th, 7th, 10th and
 //    14th row (then every 5th) a praise word pops up ("Hay lắm!" … "Thần sầu!"), bigger and warmer each time.
 //    At most one word every 0.9 s: a King that completes many rows at once shows only the best one;
 //  - the King's swarm bursts: a shock wave of light, a deep whoosh and a short screen shake.
@@ -38,6 +39,8 @@ export class Juice {
     private time = 0;
     private lastRow = -99;
     private streak = 0;
+    private songLevel = 0;                    // whose tune the rows sing
+    private rowCount = 0;                     // rows lit in this level: the next note of the tune
     private praiseNode: Node | null = null;
     private pending: { level: number; at: Vec3 } | null = null;
     private lastPraise = -99;
@@ -59,10 +62,14 @@ export class Juice {
         this.pending = null;
         this.lastPraise = -99;
         this.streak = 0;
+        this.rowCount = 0;
         this.lastRow = -99;
         this.shakeLeft = 0;
         this.shakeTarget.setPosition(0, 0, 0);
     }
+
+    /** The level about to be played: its rows sing its tune from the first note. */
+    setSong(level: number) { this.songLevel = level; this.rowCount = 0; }
 
     update(dt: number) {
         this.time += dt;
@@ -86,7 +93,7 @@ export class Juice {
     rowLit(left: Vec3, right: Vec3, dot: number, colors: string[], praiseAt: Vec3) {
         this.streak = this.time - this.lastRow < COMBO_GAP ? this.streak + 1 : 1;
         this.lastRow = this.time;
-        sound.rowDone(this.streak - 1);
+        sound.songNote(this.songLevel, this.rowCount++);
         haptic('row');
 
         // the band of light

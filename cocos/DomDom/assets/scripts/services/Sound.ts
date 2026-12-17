@@ -1,4 +1,6 @@
 import { Game, game } from 'cc';
+import { phraseNotes, rowNote } from '../core/Melody';
+import { tuneFor } from '../data/Melodies';
 import { getSave } from './Save';
 
 // Sound effects and a quiet night-time music loop, made on the fly with the Web Audio API: no sound files to
@@ -15,9 +17,8 @@ const CHORDS: Array<{ notes: number[]; bass: number }> = [
 ];
 const BELLS = [440, 523.3, 587.3, 659.3, 784, 880];              // A minor pentatonic, for the music's chimes
 const SPARKS = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093];     // C major pentatonic, high: a firefly lands
-const CHIME = [784, 880, 1046.5, 1174.7, 1318.5, 1568, 1760, 2093];   // a row lit: climbs while the rows keep coming
 
-interface ToneOpts { type?: OscillatorType; vol?: number; attack?: number; slideTo?: number; delay?: number; music?: boolean; }
+interface ToneOpts { type?: OscillatorType; vol?: number; attack?: number; slideTo?: number; delay?: number; music?: boolean; bus?: GainNode; }
 
 class SoundSystem {
     private ctx: AudioContext | null = null;
@@ -28,7 +29,9 @@ class SoundSystem {
     private bar = 0;
     private lastSpark = 0;
     private lastLaunch = 0;
-    private lastRow = 0;
+    private nextRowAt = 0;
+    private songBus: GainNode | null = null;          // the phrase playing (its own volume, to stop it)
+    private songTimer: ReturnType<typeof setTimeout> | null = null;
     private lastTick = 0;
     private lastPop = 0;
     private noiseBuf: AudioBuffer | null = null;
@@ -89,10 +92,40 @@ class SoundSystem {
         for (let i = 0; i < 6; i++) this.tone(2093 + Math.random() * 1500, 0.25, { vol: 0.035, delay: 0.3 + i * 0.05 });
     }
 
-    /** Picture finished. */
-    win() {
-        [523.3, 659.3, 784].forEach((f, i) => this.tone(f, 0.25, { type: 'triangle', vol: 0.16, delay: i * 0.12 }));
-        [1046.5, 1318.5, 1568].forEach(f => this.tone(f, 1.1, { type: 'triangle', vol: 0.1, delay: 0.38, attack: 0.02 }));
+    /**
+     * Tranh biết hát – a picture is finished: the first phrase of its tune (4–7 s), the music turned down to 30%
+     * meanwhile. Same voice as the listening page the tunes were approved on (tools/nghe-giai-dieu.js).
+     */
+    song(level: number) {
+        const c = this.ctx;
+        this.stopSong();
+        if (!c || c.state !== 'running' || !this.soundOn) return;
+        const bus = c.createGain();
+        bus.connect(this.sfxBus!);
+        this.songBus = bus;
+        let end = 0;
+        for (const n of phraseNotes(tuneFor(level))) {
+            const at = 0.05 + n.at;
+            this.tone(n.f, Math.max(0.14, n.dur * 0.95), { type: 'triangle', vol: 0.12, delay: at, bus });
+            this.tone(n.f * 2, Math.max(0.1, n.dur * 0.6), { vol: 0.04, delay: at + 0.01, bus });
+            end = Math.max(end, at + n.dur);
+        }
+        this.duck(true);
+        this.songTimer = setTimeout(() => { this.songTimer = null; this.songBus = null; this.duck(false); }, (end + 0.3) * 1000);
+    }
+
+    /** Stops the phrase playing (a quick fade) and gives the music its volume back. */
+    stopSong() {
+        const c = this.ctx, bus = this.songBus;
+        if (this.songTimer !== null) clearTimeout(this.songTimer);
+        this.songTimer = null;
+        this.songBus = null;
+        if (!c || !bus) return;
+        bus.gain.cancelScheduledValues(c.currentTime);
+        bus.gain.setValueAtTime(bus.gain.value, c.currentTime);
+        bus.gain.linearRampToValueAtTime(0, c.currentTime + 0.12);
+        setTimeout(() => bus.disconnect(), 300);
+        this.duck(false);
     }
 
     /** Level lost. */
@@ -122,14 +155,19 @@ class SoundSystem {
         }
     }
 
-    /** A picture row is fully lit: a chime that climbs the scale while rows keep completing quickly (step 0, 1, 2…). */
-    rowDone(step: number) {
+    /**
+     * A picture row is fully lit: the next note of the picture's tune (i = rows lit so far in this level), with a soft
+     * octave above. Rows that complete together play one after another, 0.11 s apart.
+     */
+    songNote(level: number, i: number) {
         const c = this.ctx;
-        if (!c || c.currentTime - this.lastRow < 0.06) return;
-        this.lastRow = c.currentTime;
-        const f = CHIME[Math.min(step, CHIME.length - 1)];
-        this.tone(f, 0.4, { type: 'triangle', vol: 0.08 });
-        this.tone(f * 2, 0.25, { vol: 0.035, delay: 0.04 });
+        if (!c) return;
+        const at = Math.max(c.currentTime, this.nextRowAt);
+        if (at - c.currentTime > 0.6) return;                  // a long burst of rows (the King): don't lag behind
+        this.nextRowAt = at + 0.11;
+        const f = rowNote(tuneFor(level), i), d = at - c.currentTime;
+        this.tone(f, 0.4, { type: 'triangle', vol: 0.08, delay: d });
+        this.tone(f * 2, 0.25, { vol: 0.035, delay: d + 0.04 });
     }
 
     /** A praise word for a combo (level 0..4): a quick bright run, longer for higher levels. */
@@ -167,6 +205,15 @@ class SoundSystem {
     }
 
     // ---------------------------------------------------------------- music
+    /** The music down to 30% while a phrase plays, or back up (only while the music is on). */
+    private duck(down: boolean) {
+        const c = this.ctx, b = this.musicBus;
+        if (!c || !b || this.musicTimer === null) return;
+        b.gain.cancelScheduledValues(c.currentTime);
+        b.gain.setValueAtTime(b.gain.value, c.currentTime);
+        b.gain.linearRampToValueAtTime(down ? 0.3 : 1, c.currentTime + (down ? 0.3 : 1.2));
+    }
+
     private startMusic() {
         const c = this.ctx;
         if (!c || !this.musicOn || this.musicTimer !== null) return;
@@ -254,7 +301,7 @@ class SoundSystem {
         g.gain.setValueAtTime(0.0001, t);
         g.gain.exponentialRampToValueAtTime(vol, t + attack);
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        osc.connect(g).connect(o.music ? this.musicBus! : this.sfxBus!);
+        osc.connect(g).connect(o.bus || (o.music ? this.musicBus! : this.sfxBus!));
         osc.start(t);
         osc.stop(t + dur + 0.05);
     }

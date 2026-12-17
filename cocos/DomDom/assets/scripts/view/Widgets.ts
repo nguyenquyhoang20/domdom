@@ -71,7 +71,7 @@ export function shadowed(l: Label, a = 170): Label {
 
 export interface Button { node: Node; label: Label; }
 
-function pressable(n: Node, onClick: () => void) {
+export function pressable(n: Node, onClick: () => void) {
     n.on(Node.EventType.TOUCH_START, () => n.setScale(0.94, 0.94, 1));
     n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
     n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); sound.click(); onClick(); });

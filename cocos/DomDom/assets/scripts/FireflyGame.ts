@@ -252,6 +252,8 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.fx.clear();
         this.fireworks.clear();
         this.juice.clear();
+        this.juice.setSong(i);
+        sound.stopSong();                                                   // the last picture's phrase
         this.kingAnims = 0;
         this.flying = 0;
         this.idle = 0;
@@ -303,7 +305,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         m.finish();
         this.picture.markDirty();
         this.hud.flashProgress();
-        sound.win();
+        sound.song(m.levelIdx);                                             // Tranh biết hát: the tune's first phrase
         haptic('win');
         if (m.levelIdx < 0) {                                                           // the tutorial: no stars, no coins
             getSave().firstTime('tutorial');

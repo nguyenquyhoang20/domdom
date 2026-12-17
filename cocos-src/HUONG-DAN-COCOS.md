@@ -96,7 +96,7 @@ assets/scripts/
 - Code dưới `data/` không được import `cc` và chỉ dùng hàm có từ ES2015 (không `padEnd`, `includes`, `Object.values`…), vì bot và kiểm tra chạy nó trong Node.
 
 **Kiểm tra và xem tranh** (cần Node.js):
-- `node tools/picture-test.js`: kiểm mọi luật trên (lưới đúng cỡ, đủ màu, màu khác xa, nhân vật đủ to và không bị cắt, trăng không bị che, tủ lọ không tràn…), cùng mức đồ hoạ, chia trang Bộ sưu tập và kiểu rung.
+- `node tools/picture-test.js`: kiểm mọi luật trên (lưới đúng cỡ, đủ màu, màu khác xa, nhân vật đủ to và không bị cắt, trăng không bị che, tủ lọ không tràn…), cùng mức đồ hoạ, chia trang Bộ sưu tập, kiểu rung, nhiệm vụ, chỗ đặt khu rừng và 10 bài nhạc.
 - `node tools/picture-sheet.js <ảnh.png> [--cols=N] <số màn…>`: vẽ các màn đã thắp hết vào một ảnh, ví dụ `node tools/picture-sheet.js nhom.png --cols=6 41 42 43`.
 - **Gửi người dùng duyệt:** vẽ xong một nhóm chủ đề thì dựng một ảnh gồm cả bản đơn và bản cảnh của nhóm, lưu trong `docs/superpowers/specs/tranh-ro/` (như `nhom-A.png`), gửi ảnh đó và chờ người dùng duyệt rồi mới làm nhóm sau. Ảnh tổng cả 96 màn: `tat-ca-1.png` … `tat-ca-4.png`.
 - Sửa tranh xong thì chạy lại bot cân bằng (mục "Cân bằng độ khó").
@@ -144,7 +144,7 @@ Công cụ 2D cũ `tools/art/art.js` (cấu hình `art`) không còn dùng để
 - Khi một bước đang hiện, game dừng và chỉ nhận chạm vào vùng sáng. Nút **Bỏ qua** đưa thẳng vào Màn 1.
 - Xem lại: *Cài đặt → Xem lại hướng dẫn* (Cài đặt ở màn hình mở đầu hoặc trên Bản đồ).
 
-**Âm thanh** (`services/Sound.ts`): tiếng chạm, đom đóm thắp sáng, Chúa, thắng, thua, xu, nút, và nhạc nền êm. Tất cả được tạo bằng Web Audio lúc chạy, nên không có file âm thanh nào. Âm thanh bắt đầu sau lần chạm đầu tiên (luật của trình duyệt). Bật/tắt riêng âm thanh và nhạc nền trong **Cài đặt** (nút bánh răng trên bản đồ, hoặc ở màn hình mở đầu).
+**Âm thanh** (`services/Sound.ts`): tiếng chạm, đom đóm thắp sáng, Chúa, thua, xu, nút, và nhạc nền êm. Tất cả được tạo bằng Web Audio lúc chạy, nên không có file âm thanh nào. Âm thanh bắt đầu sau lần chạm đầu tiên (luật của trình duyệt). Bật/tắt riêng âm thanh và nhạc nền trong **Cài đặt** (nút bánh răng trên bản đồ, hoặc ở màn hình mở đầu).
 
 **Bộ sưu tập** (`view/GalleryScreen.ts`): mở từ nút ở màn hình mở đầu hoặc nút "Bộ sưu tập" trong Bản đồ. Mỗi trang 12 tranh (3 cột × 4 hàng), mở ở trang có tranh thắng xa nhất. Tranh đã thắng hiện bản thắp sáng và sao; tranh chưa thắng là ô tối có dấu "?" và số màn. Bấm tranh để xem lớn kèm tên, có nút **Chơi lại** (bấm từ màn hình mở đầu thì quà mỗi ngày vẫn hiện như khi bấm Chơi). Tên không hiện trong lưới vì tên dài mà chữ trên màn hình phải từ 24 px trở lên. Lần đầu thắng một màn, popup thắng có thêm dòng "Tranh mới trong Bộ sưu tập (n/100)". Không lưu thêm gì: tranh đã thắng là màn có sao. Tranh vẽ bằng canvas 2D (`view/GalleryArt.ts`), mỗi trang một texture, huỷ khi popup đóng (kể cả khi mọi popup đóng cùng lúc), không chép vào atlas động, và trả luôn bộ nhớ canvas (iPhone giới hạn bộ nhớ canvas của trang).
 
@@ -160,6 +160,10 @@ Công cụ 2D cũ `tools/art/art.js` (cấu hình `art`) không còn dùng để
 **Trang trí rừng** (`view/DecorScreen.ts`, nút tròn **Trang trí** góc trên trái màn hình mở đầu): 8 món mua một lần bằng xu, mỗi món một chỗ cố định: dây đèn lồng 100, vòng nấm phát sáng 150, cột đèn đom đóm 200, xích đu trên cây 250, cầu gỗ nhỏ 300, ao sen 400, nhà gỗ nhỏ 500, cây đào nở hoa 600 (tổng 2.500 xu). Mua xong bảng đóng lại và món mới nảy lên trong rừng. Thiếu xu thì báo còn thiếu bao nhiêu.
 
 **Nút Trang chủ** (góc trên trái thẻ Bản đồ): đóng Bản đồ, hiện màn hình mở đầu trên màn đang chơi. Nút Chơi thành "Chơi tiếp · Màn N" và đưa về đúng màn đó (hoặc popup thắng/thua của nó).
+
+**Tranh biết hát** (bài ở `data/Melodies.ts`, đọc bằng `core/Melody.ts`, phát ở `services/Sound.ts`): 10 giai điệu vui tự sáng tác, giọng Đô trưởng; Màn 1–10 hát bài 1, Màn 11–20 bài 2…, màn hướng dẫn hát bài 1. Mỗi hàng tranh sáng phát nốt kế tiếp của bài (bỏ qua chỗ nghỉ, hết bài thì quay lại đầu); nhiều hàng sáng cùng lúc thì các nốt nối nhau cách 0,11 giây. Thắp xong tranh phát câu đầu của bài (4–7 giây) thay tiếng thắng cũ, nhạc nền nhỏ còn 30% trong lúc đó. Tranh lớn trong Bộ sưu tập có nút tròn **♪** phát câu đầu; đóng tranh thì dừng. Tắt cùng nút **Âm thanh**.
+- Cách viết bài: nốt + quãng tám / số phách (một phách = 0,2 giây), ví dụ `C5/1 G4/1.5`; `-/1` là nghỉ; một dấu `|` sau câu đầu. Mỗi dòng là một ô nhịp. Bài kiểm tra bắt lỗi gõ sai nốt, nốt ngoài C4–C6, câu đầu ngắn hơn 4 hay dài hơn 7 giây.
+- Nghe thử: `node tools/nghe-giai-dieu.js` làm trang `downloads/nghe-giai-dieu.html` phát cả 10 bài bằng đúng tiếng đàn của game (từng bài, câu đầu, và kiểu từng hàng một nốt).
 
 **Rung nhẹ** (`services/Haptics.ts`, kiểu rung ở `core/Haptics.ts`): chạm lọ 15 ms (ngắn hơn thì mô tơ rung của máy rẻ không kịp quay), xong một hàng 25 ms, gọi Chúa 45 ms, thắng là chuỗi nhịp ngắn, thua 80 ms. Dòng **Rung** trong Cài đặt chỉ hiện trên điện thoại rung được (Android, bản app); iPhone và máy tính không có. Mặc định bật.
 

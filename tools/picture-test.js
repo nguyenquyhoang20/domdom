@@ -234,7 +234,7 @@ test('chỉ hiện dòng Rung trên điện thoại rung được', () => {
     assert.strictEqual(canVibrate(true, undefined), false);
 });
 
-// ------------------------------------------------------------------ tranh biết hát (dân ca)
+// ------------------------------------------------------------------ tranh biết hát (giai điệu tự sáng tác)
 test('đọc nốt: tên nốt, quãng tám, phách, nghỉ, dấu hết câu đầu', () => {
     const { parseSong } = load('core/Melody.js');
     const r = parseSong('A4/1 C5/0.5 -/1 | E5/2');
@@ -251,7 +251,7 @@ test('mỗi nhóm 10 màn một bài, màn hướng dẫn dùng bài đầu', ()
     const { songFor } = load('core/Melody.js');
     assert.deepStrictEqual([-1, 0, 9, 10, 55, 99].map(songFor), [0, 0, 0, 1, 5, 9]);
 });
-test('10 bài dân ca đọc được, đủ dài, trong tầm C4–C6, câu đầu 4–7 giây', () => {
+test('10 bài đọc được, đủ dài, trong tầm C4–C6, câu đầu 4–7 giây', () => {
     const { parseSong, BEAT } = load('core/Melody.js'), { SONGS } = load('data/Melodies.js');
     assert.strictEqual(SONGS.length, 10);
     for (const song of SONGS) {
@@ -264,6 +264,34 @@ test('10 bài dân ca đọc được, đủ dài, trong tầm C4–C6, câu đ�
         const secs = notes.slice(0, phrase).reduce((a, n) => a + n.beats, 0) * BEAT;
         assert.ok(secs >= 4 && secs <= 7, song.vi + ': câu đầu dài ' + secs.toFixed(1) + ' giây');
     }
+});
+
+test('mỗi hàng sáng phát nốt kế tiếp của bài (bỏ qua chỗ nghỉ), hết bài quay lại đầu', () => {
+    const { rowNote } = load('core/Melody.js'), { tuneFor } = load('data/Melodies.js');
+    const t = tuneFor(0);                                       // Đom đóm nhảy: C5 E5 G5 - E5 G5 C6 …
+    const near = (a, b) => Math.abs(a - b) < 0.01;
+    assert.ok(near(rowNote(t, 0), 523.25) && near(rowNote(t, 1), 659.26) && near(rowNote(t, 2), 783.99));
+    assert.ok(near(rowNote(t, 3), 659.26), 'chỗ nghỉ không thành một hàng im lặng');
+    const n = t.notes.filter(x => x.f > 0).length;
+    assert.strictEqual(rowNote(t, n), rowNote(t, 0), 'hết bài quay lại đầu');
+    assert.strictEqual(rowNote(t, n + 5), rowNote(t, 5));
+    assert.ok(near(rowNote(tuneFor(10), 0), 392), 'màn 11 sang bài 2 (Đèn lồng nhỏ bắt đầu bằng G4)');
+    assert.strictEqual(tuneFor(-1), tuneFor(0), 'màn hướng dẫn hát bài 1');
+});
+test('thắp xong tranh: câu đầu thành lịch nốt theo nhịp, chỗ nghỉ để trống', () => {
+    const { phraseNotes, BEAT } = load('core/Melody.js'), { tuneFor, SONGS } = load('data/Melodies.js');
+    for (let k = 0; k < SONGS.length; k++) {
+        const t = tuneFor(k * 10), p = phraseNotes(t);
+        const beats = t.notes.slice(0, t.phrase).reduce((a, x) => a + x.beats, 0);
+        assert.strictEqual(p.length, t.notes.slice(0, t.phrase).filter(x => x.f > 0).length, 'chỉ nốt có tiếng');
+        assert.strictEqual(p[0].at, 0, 'nốt đầu phát ngay');
+        p.forEach((x, i) => { assert.ok(x.f > 0 && x.dur > 0); if (i) assert.ok(x.at > p[i - 1].at, 'nốt sau phát sau'); });
+        const last = p[p.length - 1];
+        assert.ok(last.at + last.dur <= beats * BEAT + 1e-9, 'không quá câu đầu');
+    }
+    const p = phraseNotes(tuneFor(0));                           // bar 1: C5 E5 G5 (rest) E5 …: E5 after the rest at beat 4
+    assert.ok(Math.abs(p[3].at - 4 * BEAT) < 1e-9, 'chỗ nghỉ giữ đúng nhịp');
+    assert.ok(Math.abs(p[p.length - 1].at + p[p.length - 1].dur - 6.4) < 1e-9, 'Đom đóm nhảy: câu đầu 6,4 giây');
 });
 
 // ------------------------------------------------------------------ nhiệm vụ ngày và huy hiệu
