@@ -1,15 +1,21 @@
 import { BlockInputEvents, Label, Node, UIOpacity, Vec3, tween } from 'cc';
 import { COLOR, DESIGN_W, HUD } from '../config/GameConfig';
-import { spr } from './Art';
+import { DECOR_BUTTON } from '../core/Forest';
+import { LEVEL_COUNT } from '../data/Levels';
+import { getSave } from '../services/Save';
+import { hasArt, spr } from './Art';
+import { buildForest } from './ForestView';
 import { buildBackground } from './Background';
 import { L } from '../services/I18n';
-import { alertDot, destroyDeep, hex, mkButton, mkLabel, mkNode, shadowed } from './Widgets';
+import { alertDot, destroyDeep, hex, mkButton, mkLabel, mkNode, roundButton, shadowed } from './Widgets';
 
 /** What the title screen's buttons do (FireflyGame decides). */
 export interface TitleActions {
     play(): void;
     /** "Nhiệm vụ": daily quests and badges ("Xem lại hướng dẫn" is in Settings). */
     quests(): void;
+    /** The round "Trang trí" button: the forest's decoration shop. */
+    decorate(): void;
     settings(): void;
     /** "Bộ sưu tập": the pictures already lit. */
     gallery(): void;
@@ -30,6 +36,7 @@ export class TitleScreen {
     private texts: Array<[Label, () => string]> = [];
     private playLabel: Label | null = null;
     private questDot: Node | null = null;
+    private forest: { addDecor(id: string): void } | null = null;
 
     constructor(private readonly parent: Node, private readonly screenH: () => number) { }
 
@@ -40,8 +47,18 @@ export class TitleScreen {
         this.hide();
         const H = this.screenH(), bottom = -H / 2;
         const root = this.root = mkNode('title', this.parent, DESIGN_W, H);
+        this.texts = [];
+        const tr = (l: Label, f: () => string) => { this.texts.push([l, f]); l.string = f(); return l; };
         root.addComponent(BlockInputEvents);
         buildBackground(root, H);
+        // one light per level won, the new ones bursting in, and the decorations bought
+        const save = getSave(), f = save.d.forest;
+        this.forest = buildForest(root, H, i => save.starsOf(i) > 0, f.owned, f.seen);
+        const lit: number[] = [];                  // remembered, so these lights don't burst in again next time
+        for (let i = 0; i < LEVEL_COUNT; i++) if (save.starsOf(i) > 0) lit.push(i);
+        if (lit.length !== f.seen.length) { f.seen = lit; save.persist(); }
+        const deco = roundButton(root, hasArt('decor_btn') ? 'decor_btn' : 'gift', DECOR_BUTTON.size, DECOR_BUTTON.x, H / 2 - 90, hex(COLOR.button), () => on.decorate());
+        tr(shadowed(mkLabel(deco, '', HUD.minFont, hex(COLOR.text), 0, DECOR_BUTTON.labelDy)), () => L('Trang trí', 'Decorate'));
 
         // the mascot (the King firefly) floating above the name
         const king = mkNode('mascot', root, 320, 320, 0, 250);
@@ -55,8 +72,6 @@ export class TitleScreen {
         spr(logo, 'logo_title', 560, 172);
         logo.setScale(0.6, 0.6, 1);
         tween(logo).to(0.5, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
-        this.texts = [];
-        const tr = (l: Label, f: () => string) => { this.texts.push([l, f]); l.string = f(); return l; };
         tr(shadowed(mkLabel(root, '', 30, hex('#ffeccb'), 0, -62, false), 200), () => L('Thắp sáng bức tranh đêm', 'Light up the night picture'));
 
         const play = mkButton(root, playText, 400, 112, 0, -230, hex(COLOR.accent), hex(COLOR.text), () => on.play(), 40);
@@ -81,6 +96,9 @@ export class TitleScreen {
         tween(op).to(0.35, { opacity: 255 }).start();
     }
 
+    /** A decoration just bought pops up in the forest. */
+    addDecor(id: string) { if (this.forest && this.root) this.forest.addDecor(id); }
+
     /** The red dot on "Nhiệm vụ": a quest, the day's chest or a badge tier is waiting. */
     setQuestDot(on: boolean) { if (this.questDot && this.questDot.isValid) this.questDot.active = on; }
 
@@ -99,6 +117,7 @@ export class TitleScreen {
         const root = this.root;
         this.root = null;
         this.questDot = null;
+        this.forest = null;
         if (!root) return;
         if (!fade) { destroyDeep(root); return; }
         root.getComponent(BlockInputEvents)!.enabled = false;

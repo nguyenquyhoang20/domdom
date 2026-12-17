@@ -10,7 +10,7 @@ import { applyChoice, gfx } from './Gfx';
 import { nextGfxChoice, sharpnessPending } from '../core/Display';
 import { ModalButton, ModalLayer } from './ModalLayer';
 import { Toaster } from './Toast';
-import { alertDot, clearChildren, hex, makeKing, mkButton, mkLabel, mkNode, setDim, shade, shadowed, shake } from './Widgets';
+import { alertDot, clearChildren, hex, makeKing, mkButton, mkLabel, mkNode, roundButton, setDim, shade, shadowed, shake } from './Widgets';
 import { L, getLang } from '../services/I18n';
 
 /** What the map needs from the game. */
@@ -26,6 +26,8 @@ export interface MapActions {
     gallery(): void;
     /** "Nhiệm vụ" button: opens the daily quests and badges over the map. */
     quests(): void;
+    /** The round "Trang chủ" button on the map's top-left corner: back to the title screen (and its forest). */
+    home(): void;
     /** The gear button (top left). */
     settings(): void;
 }
@@ -228,6 +230,8 @@ export class Screens {
             spr(gear, 'gear', 36, 36, 0, 11);
             shadowed(mkLabel(gear, L('Cài đặt', 'Settings'), HUD.minFont, hex(COLOR.textSoft), 0, -36));
             gear.on(Node.EventType.TOUCH_END, () => { sound.click(); on.settings(); });
+            // home: a round button on the card's top-left corner (the gear and the gift already hold the header)
+            roundButton(card, hasArt('home_btn') ? 'home_btn' : hasArt('decor_btn') ? 'decor_btn' : 'gift', 80, -288, 528, hex(COLOR.accent), () => on.home());
             draw();
         }, {
             onBack: () => on.back(),

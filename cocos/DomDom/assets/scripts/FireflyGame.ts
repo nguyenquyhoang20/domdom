@@ -26,6 +26,7 @@ import { PadsView } from './view/PadsView';
 import { PictureView } from './view/PictureView';
 import { GalleryScreen } from './view/GalleryScreen';
 import { QuestScreen } from './view/QuestScreen';
+import { DecorScreen } from './view/DecorScreen';
 import { HelperId, HelperItem, Screens } from './view/Screens';
 import { TitleScreen } from './view/TitleScreen';
 import { Toaster, ToastZone } from './view/Toast';
@@ -63,6 +64,8 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     private screens!: Screens;
     private gallery!: GalleryScreen;
     private quests!: QuestScreen;
+    private decor!: DecorScreen;
+    private titleResumes = false;               // the title was opened from the map's "Trang chủ": "Chơi" goes back to the level
     private title!: TitleScreen;
     private tutorial!: Tutorial;
 
@@ -154,6 +157,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
         this.screens = new Screens(this.modals, this.toaster);
         this.gallery = new GalleryScreen(this.modals, this.toaster);
         this.quests = new QuestScreen(this.modals, this.toaster);
+        this.decor = new DecorScreen(this.modals, this.toaster);
         this.title = new TitleScreen(ui, () => this.layout.screenH);
         this.tutorial = new Tutorial(this, new Coach(ui, () => this.layout.screenH, () => this.skipTutorial()));
     }
@@ -161,14 +165,18 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
     // ---------------------------------------------------------------- title screen, settings, tutorial
     /** The big button on the title screen: 'Chơi ngay' for a new player, else the newest level. */
     private playText(): string {
-        const save = getSave();
+        const save = getSave(), m = this.model;
+        if (this.titleResumes) return m.levelIdx < 0 ? L('Chơi tiếp', 'Continue') : L(`Chơi tiếp  ·  Màn ${m.levelIdx + 1}`, `Continue  ·  Level ${m.levelIdx + 1}`);
         return !save.hasSeen('tutorial') ? L('Chơi ngay', 'Play now') : L(`Chơi  ·  Màn ${save.d.unlocked + 1}`, `Play  ·  Level ${save.d.unlocked + 1}`);
     }
 
-    private showTitle() {
+    /** resume = opened from the map over a level under way: "Chơi tiếp" goes back to it (or to its result). */
+    private showTitle(resume = false) {
+        this.titleResumes = resume;
         this.title.show(this.playText(), {
-            play: () => this.closeTitle(),
+            play: () => { if (this.titleResumes) { this.titleResumes = false; this.title.hide(true); this.resume(); } else this.closeTitle(); },
             quests: () => this.openQuests(),
+            decorate: () => this.decor.open(id => this.title.addDecor(id)),
             settings: () => this.openSettings(),
             privacy: () => openPrivacy(),
             gallery: () => this.openGallery(),
@@ -331,6 +339,7 @@ export class FireflyGame extends Component implements GameListener, TutorialHost
             pick: i => this.startLevel(i),
             gallery: () => this.openGallery(),
             quests: () => this.openQuests(),
+            home: () => { this.modals.closeAll(); this.showTitle(true); },
             giftClaimed: () => this.refreshDot(),
             closed: () => this.resume(),
             back: () => this.leaveRequest(),

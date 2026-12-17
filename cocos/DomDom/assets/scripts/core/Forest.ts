@@ -17,8 +17,8 @@ export function bgToScreenY(row: number, H: number): number {
 }
 export function bgToScreenX(x: number, H: number): number { return (x - BG_W / 2) * bgScale(H); }
 
-/** The round "Trang trí" button, top left of the title screen (y = H/2 − 90). */
-export const DECOR_BUTTON = { x: -290, size: 92 };
+/** The round "Trang trí" button, top left of the title screen (y = H/2 − 90), with its name under it (labelDy). */
+export const DECOR_BUTTON = { x: -290, size: 92, labelDy: -70 };
 const box = (cx: number, cy: number, w: number, h: number): Rect => ({ x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 });
 
 /** Screen areas of the title screen's mascot, logo, subtitle, buttons, footer and the "Trang trí" button. */
@@ -31,14 +31,14 @@ export function uiZones(H: number): Rect[] {
         { x0: -200, y0: -286, x1: 200, y1: -174 },       // "Chơi"
         { x0: -327, y0: -412, x1: 327, y1: -332 },       // Nhiệm vụ · Bộ sưu tập · Cài đặt
         { x0: -200, y0: foot - 50, x1: 200, y1: foot + 20 },     // privacy link and version
-        box(DECOR_BUTTON.x, H / 2 - 90, DECOR_BUTTON.size, DECOR_BUTTON.size),
+        { x0: DECOR_BUTTON.x - 66, y0: H / 2 - 90 + DECOR_BUTTON.labelDy - 20, x1: DECOR_BUTTON.x + 66, y1: H / 2 - 90 + DECOR_BUTTON.size / 2 },   // button and its name
     ];
 }
 
 /** The 8 decorations, cheapest first; x, y = centre in picture pixels. Their places are fixed (no moving, no selling). */
 export const DECORS: Decor[] = [
     { id: 'lanterns', vi: 'Dây đèn lồng', en: 'Lantern string', price: 100, x: 105, y: 520, w: 150, h: 60 },
-    { id: 'mushrooms', vi: 'Vòng nấm phát sáng', en: 'Glowing mushroom ring', price: 150, x: 640, y: 945, w: 120, h: 70 },
+    { id: 'mushrooms', vi: 'Vòng nấm phát sáng', en: 'Mushroom ring', price: 150, x: 640, y: 945, w: 120, h: 70 },
     { id: 'lamp', vi: 'Cột đèn đom đóm', en: 'Firefly lamp post', price: 200, x: 46, y: 755, w: 56, h: 130 },
     { id: 'swing', vi: 'Xích đu trên cây', en: 'Tree swing', price: 250, x: 676, y: 740, w: 56, h: 130 },
     { id: 'bridge', vi: 'Cầu gỗ nhỏ', en: 'Little wooden bridge', price: 300, x: 640, y: 1252, w: 130, h: 60 },
